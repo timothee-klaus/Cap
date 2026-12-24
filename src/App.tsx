@@ -18,11 +18,15 @@ import type { Project, Task } from './shared/model'
 import { useGoogleSync } from './integrations/google/GoogleSyncProvider'
 import { useGoogleSession } from './integrations/google/GoogleSessionProvider'
 import { ProfileAvatar } from './shared/components/ProfileAvatar'
-const navigation: { to: string; label: string; icon: IconName }[] = [
-  { to: '/', label: 'Aujourd’hui', icon: 'dashboard' },
-  { to: '/tasks', label: 'Mes tâches', icon: 'tasks' },
-  { to: '/projects', label: 'Mes projets', icon: 'projects' },
-  { to: '/activity', label: 'Mon activité', icon: 'chart' },
+import { CalendarPage } from './features/calendar/CalendarPage'
+import { DayPlanner } from './features/planning/DayPlanner'
+const navigation: { to: string; label: string; shortLabel: string; icon: IconName }[] = [
+  { to: '/', label: 'Aujourd’hui', shortLabel: 'Jour', icon: 'dashboard' },
+  { to: '/planning', label: 'Planning', shortLabel: 'Planning', icon: 'clock' },
+  { to: '/tasks', label: 'Mes tâches', shortLabel: 'Tâches', icon: 'tasks' },
+  { to: '/projects', label: 'Mes projets', shortLabel: 'Projets', icon: 'projects' },
+  { to: '/calendar', label: 'Calendrier', shortLabel: 'Dates', icon: 'calendar' },
+  { to: '/activity', label: 'Mon activité', shortLabel: 'Activité', icon: 'chart' },
 ]
 export default function App() {
   const { state, error } = useWorkspace()
@@ -35,7 +39,11 @@ export default function App() {
     if (target) target.scrollIntoView({ block: 'start' })
     else window.scrollTo(0, 0)
   }, [pathname, hash])
-  const [taskForm, setTaskForm] = useState<{ task?: Task; projectId?: string } | null>(null)
+  const [taskForm, setTaskForm] = useState<{
+    task?: Task
+    projectId?: string
+    dueDate?: string
+  } | null>(null)
   const [taskDetail, setTaskDetail] = useState<string | null>(null)
   const [projectForm, setProjectForm] = useState<{ project?: Project } | null>(null)
   const [online, setOnline] = useState(navigator.onLine)
@@ -57,6 +65,8 @@ export default function App() {
       return { parent: 'Mes projets', current: project?.name ?? 'Projet' }
     }
     if (pathname === '/activity') return { parent: 'Espace', current: 'Mon activité' }
+    if (pathname === '/calendar') return { parent: 'Espace', current: 'Calendrier' }
+    if (pathname === '/planning') return { parent: 'Espace', current: 'Planning' }
     if (pathname === '/settings') return { parent: 'Espace', current: 'Réglages & données' }
     return { parent: 'Espace', current: 'Cap' }
   })()
@@ -103,9 +113,12 @@ export default function App() {
         </div>
         <nav aria-label="Navigation principale">
           {navigation.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'}>
+            <NavLink key={n.to} to={n.to} end={n.to === '/'} aria-label={n.label}>
               <Icon name={n.icon} />
-              <span>{n.label}</span>
+              <span className="nav-label-full">{n.label}</span>
+              <span className="nav-label-short" aria-hidden="true">
+                {n.shortLabel}
+              </span>
               {n.to === '/tasks' && (
                 <span className="nav-count">
                   {state.tasks.filter((t) => !['done', 'cancelled'].includes(t.status)).length}
@@ -159,15 +172,17 @@ export default function App() {
               <Link to="/settings#google-sync">
                 {!online
                   ? 'Sans connexion'
-                  : googleSync.busy
-                    ? 'Google en cours…'
-                    : googleSync.config.document
-                      ? googleSync.dirty
-                        ? 'Modifications à synchroniser'
-                        : googleSync.connected
-                          ? 'Google connecté'
-                          : 'Google à reconnecter'
-                      : 'Mode local'}
+                  : googleSync.plan
+                    ? 'Conflit à résoudre'
+                    : googleSync.busy
+                      ? 'Google en cours…'
+                      : googleSync.config.document
+                        ? googleSync.dirty
+                          ? 'Modifications à synchroniser'
+                          : googleSync.connected
+                            ? 'Google connecté'
+                            : 'Google à reconnecter'
+                        : 'Mode local'}
               </Link>
             </span>
             <button className="button secondary quick-add" onClick={() => openTask()}>
@@ -190,6 +205,12 @@ export default function App() {
               {error}
             </div>
           )}
+          {googleSync.plan && pathname !== '/settings' && (
+            <div className="sync-attention" role="status">
+              <p>Des modifications demandent ton choix avant de poursuivre la synchronisation.</p>
+              <Link to="/settings#google-sync">Vérifier les versions</Link>
+            </div>
+          )}
           <SessionPanel onTask={openTask} />
           <div className="route-stage" key={pathname}>
             <Routes>
@@ -209,6 +230,34 @@ export default function App() {
                 element={<ProjectDetails onTask={openTask} onProject={openProject} />}
               />
               <Route path="/activity" element={<TrackingPage />} />
+              <Route
+                path="/planning"
+                element={
+                  <>
+                    <div className="page-heading">
+                      <div>
+                        <h1>Planning</h1>
+                        <p>Créneaux réservés et tâches à prendre librement.</p>
+                      </div>
+                      <Link className="button secondary" to="/calendar">
+                        <Icon name="calendar" size={17} />
+                        Voir les échéances
+                      </Link>
+                    </div>
+                    <DayPlanner onTask={openTask} />
+                  </>
+                }
+              />
+              <Route
+                path="/calendar"
+                element={
+                  <CalendarPage
+                    onTask={openTask}
+                    onProject={(project) => navigate(`/projects/${project.id}`)}
+                    onCreate={(dueDate) => setTaskForm({ dueDate })}
+                  />
+                }
+              />
               <Route path="/settings" element={<SettingsPage />} />
               <Route
                 path="*"
@@ -243,6 +292,7 @@ export default function App() {
         <TaskForm
           task={taskForm.task}
           projectId={taskForm.projectId}
+          initialDueDate={taskForm.dueDate}
           onClose={() => setTaskForm(null)}
         />
       )}

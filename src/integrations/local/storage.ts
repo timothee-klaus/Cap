@@ -1,6 +1,7 @@
 import { stateSchema, type CapState } from '../../shared/model'
 import { emptyState } from './demo'
 export const STORAGE_KEY = 'cap.workspace.v1'
+export const migrationBackupKey = (key: string) => `${key}.backup-v1`
 export interface WorkspaceStorage {
   read(): CapState
   write(next: CapState, expectedRevision: number): void
@@ -9,14 +10,26 @@ export function createLocalStorage(
   storage: Pick<Storage, 'getItem' | 'setItem'>,
   key = STORAGE_KEY,
 ): WorkspaceStorage {
+  function readStored() {
+    const raw = storage.getItem(key)
+    if (!raw) return emptyState()
+    const source = JSON.parse(raw)
+    const state = stateSchema.parse(source)
+    if (source.version === 1) {
+      // Keep the original bytes before the first migration; a failed backup leaves v1 untouched.
+      if (storage.getItem(migrationBackupKey(key)) === null)
+        storage.setItem(migrationBackupKey(key), raw)
+      if (storage.getItem(key) !== raw)
+        throw new Error('Le stockage a changé pendant sa migration. Recharge cet onglet.')
+      storage.setItem(key, JSON.stringify(state))
+    }
+    return state
+  }
   return {
-    read() {
-      const raw = storage.getItem(key)
-      return raw ? stateSchema.parse(JSON.parse(raw)) : emptyState()
-    },
+    read: readStored,
     write(next, expectedRevision) {
       const raw = storage.getItem(key)
-      if (raw && stateSchema.parse(JSON.parse(raw)).revision !== expectedRevision)
+      if (raw && readStored().revision !== expectedRevision)
         throw new Error(
           'Les données ont changé dans un autre onglet. Recharge la page avant de continuer. Ta modification n’a pas été enregistrée.',
         )

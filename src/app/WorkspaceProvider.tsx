@@ -185,7 +185,13 @@ export function WorkspaceProvider({
       const saved = commit(nextState)
       if (!saved) return false
 
-      if (action.type === 'task.status') {
+      if (action.type.startsWith('planning.')) {
+        notify({ message: action.type === 'planning.delete' ? 'Créneau supprimé' : action.type === 'planning.replan' ? 'Nouveau créneau planifié' : 'Planning mis à jour', icon: 'calendar', tone: 'success' })
+      } else if (action.type === 'task.delete') {
+        clearCompleting(action.id)
+        setResumeNotice(null)
+        notify({ message: 'Tâche supprimée', icon: 'trash', tone: 'info' })
+      } else if (action.type === 'task.status') {
         if (action.status === 'done') {
           markCompleting(action.id)
           const restoreStatus = prevTask && prevTask.status !== 'done' ? prevTask.status : 'todo'

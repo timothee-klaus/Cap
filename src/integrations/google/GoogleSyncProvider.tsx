@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useWorkspace } from '../../app/WorkspaceProvider'
 import { useGoogleSession } from './GoogleSessionProvider'
 import { createSheetsApi, type RemoteSnapshot } from './api'
@@ -13,6 +21,7 @@ import {
 import { applySync, assertLocalUnchanged, prepareSync, type SyncPlan } from './sync'
 import { sameWorkspace, type ConflictChoices } from './merge'
 import { findOwnedWorkspaces } from './open'
+import { synchronizeAutomatically } from './automatic'
 
 type GoogleSync = {
   config: GoogleConfig
@@ -41,6 +50,13 @@ export function GoogleSyncProvider({ children }: { children: ReactNode }) {
   const session = useGoogleSession(),
     workspace = useWorkspace()
   const workspaceRef = useRef(workspace)
+  const active = useRef(true)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
   useEffect(() => {
     workspaceRef.current = workspace
   }, [workspace])
@@ -66,15 +82,25 @@ export function GoogleSyncProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState(loaded.config),
     configRef = useRef(config)
   const blockedConfig = useRef(!!loaded.error)
-  const [api] = useState(() => createSheetsApi(session.getToken, session.invalidateToken))
+  // eslint-disable-next-line react-hooks/refs -- createSheetsApi stores this callback; it reads the ref only when making a later HTTP request.
+  const [api] = useState(() =>
+    createSheetsApi(() => {
+      if (!active.current) throw new Error('Compte déconnecté.')
+      return session.getToken()
+    }, session.invalidateToken),
+  )
   const [error, setError] = useState(loaded.error),
     [phase, setPhase] = useState('')
   const [plan, setPlan] = useState<SyncPlan | null>(null)
   const [workspaceReady, setWorkspaceReady] = useState(false)
   const [availableWorkspaces, setAvailableWorkspaces] = useState<GoogleDocument[]>([])
+  const [failures, setFailures] = useState(0)
+  const [retry, setRetry] = useState(0)
+  const [needsMigration, setNeedsMigration] = useState(false)
   const busyRef = useRef(false),
     creationAttempted = useRef(false)
   function persist(next: GoogleConfig) {
+    if (!active.current) throw new Error('Compte déconnecté.')
     saveGoogleConfig(localStorage, next, storageKey)
     configRef.current = next
     setConfig(next)
@@ -104,6 +130,7 @@ export function GoogleSyncProvider({ children }: { children: ReactNode }) {
     }
   }
   function remember(remote: RemoteSnapshot) {
+    setNeedsMigration(remote.schemaVersion === 1)
     persist({
       ...configRef.current,
       document: remote.document,
@@ -155,14 +182,23 @@ export function GoogleSyncProvider({ children }: { children: ReactNode }) {
       configRef.current.document?.id === remote.document.id ? configRef.current.base : null
     if (remote.state.mode !== 'personal')
       throw new Error('Ce document ne contient pas un espace personnel compatible.')
-    const hasLocalData = !!(local.projects.length || local.tasks.length || local.sessions.length)
+    const hasLocalData = !!(
+      local.projects.length ||
+      local.tasks.length ||
+      local.sessions.length ||
+      local.planningBlocks.length
+    )
     if (hasLocalData && !base) {
       persist({ ...configRef.current, document: remote.document, base: null, lastSyncedAt: null })
       setPlan(await prepareSync(api, configRef.current, local, remote.document))
       return
     }
-    if (base && !sameWorkspace(local, base)) {
-      // Pending local edits remain local until the user reviews a manual synchronization.
+    if (
+      base &&
+      localStorage.getItem(workspaceRef.current.storageKey) !== null &&
+      !sameWorkspace(local, base)
+    ) {
+      // Pending local edits are merged by automatic synchronization after opening.
       persist({ ...configRef.current, document: remote.document })
       setWorkspaceReady(true)
       return
@@ -178,6 +214,78 @@ export function GoogleSyncProvider({ children }: { children: ReactNode }) {
     remember(remote)
     setWorkspaceReady(true)
   }
+  const dirty = !!config.base && !sameWorkspace(workspace.state, config.base)
+  const autoSync = useEffectEvent(async () => {
+    await run('Synchronisation…', async () => {
+      try {
+        const result = await synchronizeAutomatically(
+          api,
+          configRef.current,
+          () => {
+            if (!active.current) throw new Error('Compte déconnecté.')
+            return workspaceRef.current.getSnapshot()
+          },
+          (next, revision) =>
+            active.current && workspaceRef.current.replaceFromSync(next, revision),
+        )
+        if (!active.current) return
+        setFailures(0)
+        if (result.kind === 'retry') {
+          setRetry((n) => n + 1)
+          return
+        }
+        if (result.kind === 'review') {
+          setPlan(result.plan)
+          workspaceRef.current.notify({
+            message: 'Des modifications demandent ton choix dans les réglages.',
+            icon: 'flag',
+            tone: 'warning',
+          })
+          return
+        }
+        remember(result.remote)
+      } catch (err) {
+        if (active.current) setFailures((n) => n + 1)
+        throw err
+      }
+    })
+  })
+  useEffect(() => {
+    if (
+      !workspaceReady ||
+      !config.document ||
+      !config.base ||
+      !session.tokenConnected ||
+      !session.online ||
+      session.loading ||
+      phase ||
+      plan
+    )
+      return
+    const delay = failures
+      ? Math.min(60000, 2000 * 2 ** Math.min(failures, 5))
+      : dirty || needsMigration
+        ? 1000
+        : 30000
+    const timer = window.setTimeout(() => {
+      void autoSync()
+    }, delay)
+    return () => window.clearTimeout(timer)
+  }, [
+    workspaceReady,
+    config.document,
+    config.base,
+    session.tokenConnected,
+    session.online,
+    session.loading,
+    phase,
+    plan,
+    dirty,
+    workspace.state.revision,
+    failures,
+    retry,
+    needsMigration,
+  ])
   return (
     <Context.Provider
       value={{
@@ -187,7 +295,7 @@ export function GoogleSyncProvider({ children }: { children: ReactNode }) {
         busy: !!phase || session.loading,
         phase,
         error,
-        dirty: !!config.base && !sameWorkspace(workspace.state, config.base),
+        dirty,
         online: session.online,
         plan,
         workspaceReady,

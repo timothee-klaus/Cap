@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import { useWorkspace } from '../../app/WorkspaceProvider'
 import { categories, taskStatuses, type Task } from '../../shared/model'
 import { Modal } from '../../shared/components/Modal'
@@ -14,6 +15,7 @@ export function TaskDetails({
   onEdit: (task: Task) => void
 }) {
   const { state, dispatch } = useWorkspace()
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const task = state.tasks.find((t) => t.id === id)
   if (!task) return null
   const project = state.projects.find((p) => p.id === task.projectId)
@@ -21,6 +23,46 @@ export function TaskDetails({
   const open = state.sessions.find((s) => !s.endedAt)
   const running = open?.taskId === id && open.segments.some((p) => !p.end)
   const canStart = !['done', 'cancelled', 'blocked'].includes(task.status)
+  if (confirmDelete)
+    return (
+      <Modal
+        title="Supprimer cette tâche ?"
+        onClose={() => setConfirmDelete(false)}
+        className="task-delete-modal"
+      >
+        <p>
+          <strong>{task.title}</strong> sera supprimée de Cap et du document Google lors de la
+          synchronisation.
+        </p>
+        {sessions.length > 0 && (
+          <p>
+            Ses {sessions.length} session{sessions.length > 1 ? 's' : ''} de travail et leur
+            historique seront également supprimés.
+          </p>
+        )}
+        {open?.taskId === id && <p>La session ouverte sur cette tâche sera supprimée.</p>}
+        {state.planningBlocks.some((block) => block.taskId === id) && (
+          <p>
+            Les créneaux associés seront conservés sans lien vers cette tâche. Ceux encore prévus
+            seront annulés.
+          </p>
+        )}
+        <div className="form-actions">
+          <button className="button secondary" autoFocus onClick={() => setConfirmDelete(false)}>
+            Annuler
+          </button>
+          <button
+            className="button danger"
+            onClick={() => {
+              if (dispatch({ type: 'task.delete', id })) onClose()
+            }}
+          >
+            <Icon name="trash" size={17} />
+            Supprimer définitivement
+          </button>
+        </div>
+      </Modal>
+    )
   return (
     <Modal title={task.title} onClose={onClose} className="task-details-modal">
       <div className="detail-meta">
@@ -81,18 +123,16 @@ export function TaskDetails({
       {task.interruptions.length > 0 && (
         <details className="detail-history">
           <summary>Historique des interruptions ({task.interruptions.length})</summary>
-          {task.interruptions
-            .toReversed()
-            .map((n, i) => (
-              <div key={i}>
-                <span>
-                  {n.nextAction}
-                  <small>
-                    {new Date(n.at).toLocaleString('fr')} — {n.reason}
-                  </small>
-                </span>
-              </div>
-            ))}
+          {task.interruptions.toReversed().map((n, i) => (
+            <div key={i}>
+              <span>
+                {n.nextAction}
+                <small>
+                  {new Date(n.at).toLocaleString('fr')} — {n.reason}
+                </small>
+              </span>
+            </div>
+          ))}
         </details>
       )}
       <div className="detail-actions">
@@ -119,6 +159,14 @@ export function TaskDetails({
         <button className="button secondary" onClick={() => onEdit(task)}>
           <Icon name="edit" size={16} />
           Modifier
+        </button>
+        <button
+          className="button secondary task-delete-button"
+          aria-label="Supprimer la tâche"
+          title="Supprimer la tâche"
+          onClick={() => setConfirmDelete(true)}
+        >
+          <Icon name="trash" size={19} />
         </button>
         {canStart && (
           <button

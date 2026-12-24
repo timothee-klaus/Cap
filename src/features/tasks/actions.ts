@@ -1,8 +1,17 @@
 import type { CapState, Task, Project, Interruption } from '../../shared/model'
+import type { PlanningBlock } from '../../shared/model'
+import { saveBlock, replanBlock, reorderBlocks } from '../planning/rules'
+import { timeMinutes } from '../../shared/planning'
+import { localDate } from '../tracking/rules'
 export type Action =
   | { type: 'task.save'; task: Task }
   | { type: 'project.save'; project: Project }
   | { type: 'task.status'; id: string; status: Task['status'] }
+  | { type: 'task.delete'; id: string }
+  | { type: 'planning.save'; block: PlanningBlock }
+  | { type: 'planning.delete'; id: string }
+  | { type: 'planning.reorder'; date: string; orderedIds: string[] }
+  | { type: 'planning.replan'; block: PlanningBlock; sourceId: string | null }
   | { type: 'session.start'; taskId: string; sessionId: string }
   | { type: 'session.pause'; interruption: Interruption; blocked: boolean }
   | { type: 'session.finish'; note: string; complete: boolean }
@@ -22,6 +31,36 @@ export function applyAction(state: CapState, action: Action, now: string): CapSt
     if (p) p.end = now
   }
   switch (action.type) {
+    case 'planning.save':
+      next.planningBlocks = saveBlock(next, action.block, now)
+      break
+    case 'planning.delete':
+      next.planningBlocks = next.planningBlocks.filter((block) => block.id !== action.id)
+      break
+    case 'planning.reorder':
+      next.planningBlocks = reorderBlocks(next, action.date, action.orderedIds, now)
+      break
+    case 'planning.replan':
+      next.planningBlocks = replanBlock(next, action.block, action.sourceId, now)
+      break
+    case 'task.delete': {
+      const task = next.tasks.find((t) => t.id === action.id)
+      if (!task) throw new Error('Tâche introuvable.')
+      activity(task)
+      next.tasks = next.tasks.filter((t) => t.id !== action.id)
+      next.sessions = next.sessions.filter((session) => session.taskId !== action.id)
+      next.planningBlocks = next.planningBlocks.map((block) =>
+        block.taskId === action.id
+          ? {
+              ...block,
+              taskId: null,
+              status: block.status === 'planned' ? 'cancelled' : block.status,
+              updatedAt: now,
+            }
+          : block,
+      )
+      break
+    }
     case 'task.save': {
       if (
         open?.taskId === action.task.id &&
@@ -86,6 +125,17 @@ export function applyAction(state: CapState, action: Action, now: string): CapSt
     case 'session.pause': {
       if (!open || !open.segments.some((p) => !p.end)) throw new Error('Aucune session en cours.')
       const t = next.tasks.find((t) => t.id === open.taskId)!
+      const started = new Date(open.startedAt)
+      const startedMinute = started.getHours() * 60 + started.getMinutes()
+      next.planningBlocks = next.planningBlocks.map((block) =>
+        block.taskId === t.id &&
+        block.status === 'planned' &&
+        block.planningDate === localDate(started) &&
+        timeMinutes(block.startTime) <= startedMinute &&
+        timeMinutes(block.startTime) + block.durationMinutes > startedMinute
+          ? { ...block, status: 'interrupted', updatedAt: now }
+          : block,
+      )
       closeSegment()
       t.status = action.blocked ? 'blocked' : 'paused'
       t.interruptions.push(action.interruption)

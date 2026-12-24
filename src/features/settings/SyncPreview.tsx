@@ -9,7 +9,12 @@ import {
 import { resolvePlan, type SyncPlan } from '../../integrations/google/sync'
 import type { CapState } from '../../shared/model'
 
-const labels = { projects: 'Projets', tasks: 'Tâches', sessions: 'Sessions' }
+const labels = {
+  projects: 'Projets',
+  tasks: 'Tâches',
+  sessions: 'Sessions',
+  planningBlocks: 'Créneaux',
+}
 const fieldLabels: Record<string, string> = {
   title: 'Titre',
   name: 'Nom',
@@ -36,6 +41,10 @@ const fieldLabels: Record<string, string> = {
   startedAt: 'Début',
   endedAt: 'Fin',
   taskId: 'Tâche associée',
+  planningDate: 'Date de planification',
+  startTime: 'Heure de début',
+  durationMinutes: 'Durée du créneau',
+  kind: 'Type de créneau',
 }
 function formatValue(value: unknown) {
   if (value === undefined || value === null || value === '') return '—'
@@ -65,8 +74,8 @@ function ConflictChoice({
     <fieldset className="sync-conflict" disabled={disabled}>
       <legend>{conflict.label}</legend>
       <p>
-        Ce même enregistrement a changé sur l’appareil et dans Google. Choisis la version complète à
-        conserver.
+        Deux versions diffèrent ou leur combinaison crée un conflit d’horaires ou de références.
+        Choisis les versions à conserver.
       </p>
       <div className="sync-version-choices">
         {(['local', 'remote'] as const).map((choice) => (
@@ -228,7 +237,7 @@ export function SyncPreview({
           <p className="muted">
             {changedRecords(plan.remote.state, state) === 0
               ? 'Le document Google n’a pas besoin d’être modifié.'
-              : 'Les quatre onglets Cap seront mis à jour ensemble.'}{' '}
+              : 'Les cinq onglets Cap seront mis à jour ensemble.'}{' '}
             Les autres onglets restent conservés.
           </p>
         </>

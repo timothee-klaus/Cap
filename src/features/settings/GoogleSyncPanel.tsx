@@ -39,7 +39,15 @@ export function GoogleSyncPanel() {
           )}
         </div>
       )}
-      <p>Compare tes modifications avec Google avant de les synchroniser.</p>
+      <p>
+        Les modifications sont enregistrées automatiquement dans Google Sheets. Hors connexion,
+        elles restent sur cet appareil et seront envoyées au retour du réseau.
+      </p>
+      {sync.plan && (
+        <p role="status">
+          Des modifications demandent ton choix avant de poursuivre la synchronisation.
+        </p>
+      )}
       <div className="settings-actions">
         {sync.connected ? (
           <button

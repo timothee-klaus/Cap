@@ -3,7 +3,7 @@ import { mockGoogle, signIn } from './auth-helpers'
 
 // This suite exercises the real app adapter with a mocked GIS script and HTTP server.
 // It is NOT a live Google authorization or cloud verification test.
-test('configure Google, create a document, sync, resolve a conflict and reconnect after reload', async ({
+test('create a Google workspace, synchronize automatically and resolve a conflict after reload', async ({
   page,
 }, testInfo) => {
   test.setTimeout(90000)
@@ -16,14 +16,10 @@ test('configure Google, create a document, sync, resolve a conflict and reconnec
   await page.getByRole('button', { name: 'Capture rapide' }).click()
   await page.getByLabel('Que veux-tu faire ?').fill('Préparer mon prochain atelier')
   await page.getByRole('button', { name: 'Ajouter la tâche', exact: true }).click()
-  await expect(panel.getByText('Des modifications sont à synchroniser.')).toBeVisible()
-  await panel.getByRole('button', { name: 'Synchroniser' }).click()
-  await expect(panel.getByRole('heading', { name: 'Vérifier les changements' })).toBeVisible()
-  await panel.getByRole('button', { name: 'Confirmer la synchronisation' }).click()
+  await expect.poll(() => cloud.writes).toBe(1)
   await expect(
     panel.getByText('Ta copie locale est à jour avec la dernière synchronisation.'),
   ).toBeVisible()
-  expect(cloud.writes).toBe(1)
   const titleColumn = tables.Tasks[0].indexOf('title')
   expect(tables.Tasks[1][titleColumn]).toBe('Préparer mon prochain atelier')
   // A remote edit by another authorized tool, deliberately without changing Metadata.
@@ -36,7 +32,6 @@ test('configure Google, create a document, sync, resolve a conflict and reconnec
   await page.goto('/settings')
   // Reload intentionally lost the token; the app must ask Google again.
   await signIn(page)
-  await panel.getByRole('button', { name: 'Synchroniser' }).click()
   await expect(panel.getByText('1 conflit(s) à résoudre')).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Confirmer la synchronisation' })).toBeDisabled()
   await panel.getByLabel('Version Google', { exact: true }).check()

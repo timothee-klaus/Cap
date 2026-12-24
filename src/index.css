@@ -10,3 +10,5 @@
 @import './app/styles/glass.css';
 @import './app/styles/workflows.css';
 @import './features/auth/auth.css';
+@import './features/calendar/calendar.css';
+@import './features/planning/planning.css';

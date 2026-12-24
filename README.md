@@ -6,7 +6,9 @@ A personal workspace to choose the next useful action, protect attention, and re
 
 - Daily dashboard: three priorities, next-action recommendation, due tasks, interrupted work, and attention alerts.
 - Projects: dedicated detail pages with linked tasks, task-based progress, invested time, blockers, and a journal of recorded sessions, interruptions, and completions. Category and status share the card header.
-- Tasks: independent or project-linked, quick capture (`N`), filters, estimates, deadlines, concentration level, and offline suitability.
+- Tasks: confirmed deletion (including linked work sessions), independent or project-linked, quick capture (`N`), filters, estimates, deadlines, concentration level, and offline suitability.
+- Daily planning: a compact dashboard timeline and a dedicated Planning page for dated work blocks, breaks, leisure and independent commitments. Task deadlines stay separate. Slots can be edited, moved, reordered with drag-and-drop or mobile buttons, and replanned without losing interrupted history. Flexible tasks remain usable without reserving any slot.
+- Calendar: month and agenda views for task deadlines, project deadlines and latest follow-up dates on paused/blocked tasks. Uses the full available width until a date is selected, then reveals an animated detail panel bounded by the calendar height. Includes filters, overdue items, keyboard date navigation and task capture on the selected date.
 - A soft warning above two active development projects; academic and community projects are excluded from this limit.
 - One work session at a time, with start/pause/resume/finish, optional task completion, interruption notes, and follow-up dates. The next action appears as a dismissible notification when resuming.
 - Task details open before editing: context, latest resume note, past sessions, priority, deadline, and invested time are directly accessible.
@@ -64,7 +66,7 @@ Recommendations consider overdue status, user priority, and deadline; blocked ta
 
 ## Privacy and backups
 
-Data lives under `cap.workspace.v1:<Google sub>` in this browser's localStorage. Cap verifies the account through Google userinfo and automatically opens or creates its private Sheets workspace after sign-in. Later edits are synchronized explicitly from Settings. Cap adds no telemetry. **Export backups regularly.** Browser storage is neither an encrypted vault nor a backup; clearing site data removes the workspace. A different domain or local port has separate storage.
+Data lives under `cap.workspace.v1:<Google sub>` in this browser's localStorage. Cap verifies the account through Google userinfo and automatically opens or creates its private Sheets workspace after sign-in. Later edits synchronize automatically after a one-second pause; offline changes resume when the network returns. Remote changes are checked every thirty seconds while the app is open and authorized. Cap adds no telemetry. **Export backups regularly.** Browser storage is neither an encrypted vault nor a backup; clearing site data removes the workspace. A different domain or local port has separate storage.
 
 `cap.google.v1:<Google sub>` stores the public client ID, the private document reference, the last verified remote snapshot (for three-way merging), and the last sync time. The verified profile and access tokens stay in memory, expire, and disappear on reload or disconnect. Reload requires Google sign-in again. This is a client-side entry gate, not a server session or an encrypted local vault. They are excluded from workspace exports and connection storage. Disconnecting clears the in-memory token; revoke the app's consent separately in your Google Account if desired.
 
@@ -76,9 +78,9 @@ On unreadable storage, use the opening screen’s raw export action before recov
 
 ## Google and deployment
 
-The Google connection, private spreadsheet creation, REST read/write, validation, manual sync preview, conflict choices, and post-write verification are implemented. See the [step-by-step setup guide (French)](docs/google-integration.md) and [data contract](docs/data-format.md).
+The Google connection, private spreadsheet creation, REST read/write, validation, automatic sync, conflict review, and post-write verification are implemented. See the [step-by-step setup guide (French)](docs/google-integration.md) and [data contract](docs/data-format.md).
 
-**Live Google verification is still pending configuration.** No OAuth client ID or Google consent was available during implementation. Unit tests and browser tests use explicit HTTP/GIS mocks; production code has no simulated Google success path. Complete the live acceptance steps in the guide with a dedicated private test spreadsheet before relying on cloud synchronization for personal data.
+**Live end-to-end Sheets verification remains separate from automated testing.** The public OAuth client has been configured locally; a real consent and Sheets write verification is still required. Unit tests and browser tests use explicit HTTP/GIS mocks; production code has no simulated Google success path. Complete the live acceptance steps in the guide with a dedicated private test spreadsheet before relying on cloud synchronization for personal data.
 
 The integration requests `openid email profile` for identity and `drive.file` for documents. It discovers owned files already authorized for this app and creates a Cap file if none exists. Arbitrary existing spreadsheets cannot be opened merely by pasting their ID; an additional Picker authorization flow is not implemented. ChatGPT access to the same private file must be granted separately.
 
@@ -88,12 +90,12 @@ For Vercel: select Vite, use `npm ci`, build with `npm run build`, output `dist`
 
 ## Limitations and next step
 
-- Live OAuth/Sheets acceptance still requires your Google Cloud client and consent. Automatic background sync, Picker access to arbitrary existing files, Calendar, PWA installation, and offline application-shell caching are not implemented.
+- Live OAuth/Sheets acceptance still requires your Google Cloud client and consent. Picker access to arbitrary existing files, Google Calendar synchronization, PWA installation, and offline application-shell caching are not implemented.
 - Once loaded, local edits need no connection. Reopening offline is not guaranteed.
-- Adaptive planning, fixed appointments, learning tracks, mentoring, milestones, and review forms belong to later deliveries. No empty navigation items advertise them.
+- Recurring planning rules, learning tracks, mentoring, milestones, and review forms belong to later deliveries. No empty navigation items advertise them.
 - Work sessions attach to tasks; follow-up dates are displayed, without background alarms.
 - An unpaused session includes time while the tab is closed or the device sleeps. The device clock is the time source.
 - Charts refresh on navigation or saved changes; the session clock refreshes each second.
-- Imports support schema v1 and files up to 10 MB. Google login uses a client-side session; local records are not encrypted.
+- Workspace and Sheets schema v2 includes PlanningBlocks. V1 imports migrate without inventing schedules; browser originals are backed up and existing Sheets tabs are duplicated in the atomic upgrade. Imports accept v1/v2 files up to 10 MB. Google login uses a client-side session; local records are not encrypted.
 
 **Next step:** configure the Google Cloud OAuth Web client, sign in from the login page, and perform the documented live create/read/write/conflict checks with a dedicated private test document. No deployment or GitHub push is needed to test from localhost.

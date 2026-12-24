@@ -1,6 +1,14 @@
 import { z } from 'zod'
 import { type CapState } from '../../shared/model'
-import { cellRows, decodeWorkspace, encodeWorkspace, sheetNames, type SheetName } from './format'
+import {
+  cellRows,
+  decodeWorkspace,
+  encodeWorkspace,
+  legacySheetNames,
+  sheetNames,
+  type SheetName,
+  type LegacySheetName,
+} from './format'
 import { documentSchema, type GoogleDocument } from './config'
 
 const sheetSchema = z.object({
@@ -18,16 +26,16 @@ const spreadsheetSchema = z.object({
 const valuesSchema = z.object({
   valueRanges: z.array(z.object({ values: z.array(z.array(z.unknown())).optional() })),
 })
-type Layout = Record<
-  SheetName,
-  { sheetId: number; rowCount: number; columnCount: number; usedRows: number }
->
+type SheetLayout = { sheetId: number; rowCount: number; columnCount: number; usedRows: number }
+type Layout = Record<LegacySheetName, SheetLayout> & { PlanningBlocks?: SheetLayout }
 export type RemoteSnapshot = {
   document: GoogleDocument
   state: CapState
   revision: string
   updatedAt: string
   layout: Layout
+  schemaVersion: 1 | 2
+  sheetIds: number[]
 }
 
 export class GoogleApiError extends Error {
@@ -91,14 +99,17 @@ export function createSheetsApi(
       majorDimension: 'ROWS',
       valueRenderOption: 'UNFORMATTED_VALUE',
     })
-    for (const name of sheetNames) query.append('ranges', `'${name}'`)
-    if (sheetNames.some((name) => !meta.sheets.some((s) => s.properties.title === name))) {
+    const availableNames = sheetNames.filter((name) =>
+      meta.sheets.some((sheet) => sheet.properties.title === name),
+    )
+    for (const name of availableNames) query.append('ranges', `'${name}'`)
+    if (legacySheetNames.some((name) => !meta.sheets.some((s) => s.properties.title === name))) {
       const looksLikeCap =
         meta.sheets.some((s) => s.properties.title === 'Metadata') ||
         meta.sheets.filter((s) => sheetNames.some((name) => name === s.properties.title)).length > 1
       if (looksLikeCap)
         throw new Error(
-          'Un document Cap semble incomplet. Ses données sont conservées ; vérifie ses quatre onglets avant de continuer.',
+          'Un document Cap semble incomplet. Ses données sont conservées ; vérifie ses onglets avant de continuer.',
         )
       throw new NotCapDocumentError(
         'Ce document ne contient pas les onglets Cap attendus. Il ne sera pas modifié.',
@@ -107,16 +118,16 @@ export function createSheetsApi(
     const response = valuesSchema.parse(
       await request(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values:batchGet?${query}`),
     )
-    if (response.valueRanges.length !== sheetNames.length)
+    if (response.valueRanges.length !== availableNames.length)
       throw new Error(
         'Google a renvoyé un document incomplet. Aucune donnée locale n’a été remplacée.',
       )
     const tables = Object.fromEntries(
-      sheetNames.map((name, i) => [name, response.valueRanges[i].values ?? []]),
+      availableNames.map((name, i) => [name, response.valueRanges[i].values ?? []]),
     ) as Record<SheetName, unknown[][]>
     const decoded = decodeWorkspace(tables)
     const layout = Object.fromEntries(
-      sheetNames.map((name) => {
+      availableNames.map((name) => {
         const props = meta.sheets.find((s) => s.properties.title === name)!.properties
         return [
           name,
@@ -124,7 +135,12 @@ export function createSheetsApi(
         ]
       }),
     ) as Layout
-    return { document: { id: meta.spreadsheetId, name: meta.properties.title }, ...decoded, layout }
+    return {
+      document: { id: meta.spreadsheetId, name: meta.properties.title },
+      ...decoded,
+      layout,
+      sheetIds: meta.sheets.map((sheet) => sheet.properties.sheetId),
+    }
   }
   return {
     read,
@@ -203,8 +219,45 @@ export function createSheetsApi(
         now = new Date().toISOString()
       const tables = encodeWorkspace(state, revision, now)
       const requests: unknown[] = []
+      const usedIds = new Set(previous.sheetIds)
+      function allocateId() {
+        let id = 0
+        while (usedIds.has(id)) id++
+        usedIds.add(id)
+        return id
+      }
+      const layout = { ...previous.layout }
+      if (previous.schemaVersion === 1) {
+        const suffix = `${now.replace(/[:.]/g, '-')}-${crypto.randomUUID().slice(0, 8)}`
+        // Backups, the new tab and schema metadata are committed in the SAME atomic batch.
+        for (const name of legacySheetNames)
+          requests.push({
+            duplicateSheet: {
+              sourceSheetId: layout[name].sheetId,
+              newSheetId: allocateId(),
+              newSheetName: `Cap v1 ${name} ${suffix}`,
+            },
+          })
+        if (!layout.PlanningBlocks) {
+          const sheetId = allocateId()
+          requests.push({
+            addSheet: {
+              properties: {
+                sheetId,
+                title: 'PlanningBlocks',
+                gridProperties: { rowCount: 1000, columnCount: 26, frozenRowCount: 1 },
+              },
+            },
+          })
+          layout.PlanningBlocks = { sheetId, rowCount: 1000, columnCount: 26, usedRows: 0 }
+        }
+      }
       for (const name of sheetNames) {
-        const sheet = previous.layout[name]
+        const sheet = layout[name]
+        if (!sheet)
+          throw new Error(
+            'L’onglet PlanningBlocks manque dans ce document v2. Aucune donnée ne sera remplacée.',
+          )
         const rows = tables[name]
         const endRowIndex = Math.max(sheet.usedRows, rows.length)
         if (endRowIndex > sheet.rowCount || rows[0].length > sheet.columnCount)

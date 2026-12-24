@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { planningBlockSchema, planningOverlaps } from './planning'
+export type { PlanningBlock } from './planning'
 const timestamp = z.iso.datetime()
 const optionalDate = z.union([z.iso.date(), z.literal('')])
 const base = { id: z.uuid(), createdAt: timestamp, updatedAt: timestamp }
@@ -59,21 +61,37 @@ export const sessionSchema = z.object({
   segments: z.array(z.object({ start: timestamp, end: timestamp.nullable() })).min(1),
   note: z.string(),
 })
-export const stateSchema = z
+const workspaceShape = {
+  revision: z.number().int().min(0),
+  mode: z.enum(['demo', 'personal']),
+  projects: z.array(projectSchema),
+  tasks: z.array(taskSchema),
+  sessions: z.array(sessionSchema),
+}
+export const stateV2Schema = z
   .object({
-    version: z.literal(1),
-    revision: z.number().int().min(0),
-    mode: z.enum(['demo', 'personal']),
-    projects: z.array(projectSchema),
-    tasks: z.array(taskSchema),
-    sessions: z.array(sessionSchema),
+    ...workspaceShape,
+    version: z.literal(2),
+    planningBlocks: z.array(planningBlockSchema),
   })
+  .strict()
   .superRefine((state, ctx) => {
     const fail = (message: string) => ctx.addIssue({ code: 'custom', message })
-    const ids = [...state.projects, ...state.tasks, ...state.sessions].map((item) => item.id)
+    const ids = [...state.projects, ...state.tasks, ...state.sessions, ...state.planningBlocks].map(
+      (item) => item.id,
+    )
     if (new Set(ids).size !== ids.length) fail('Duplicate identifiers')
     if (state.sessions.filter((s) => !s.endedAt).length > 1)
       fail('Only one open session is allowed')
+    state.planningBlocks.forEach((block) => {
+      if (block.taskId && !state.tasks.some((task) => task.id === block.taskId))
+        fail('Créneau lié à une tâche introuvable.')
+    })
+    const overlap = planningOverlaps(state.planningBlocks)[0]
+    if (overlap)
+      fail(
+        `Les créneaux « ${overlap[0].title} » et « ${overlap[1].title} » se chevauchent le ${overlap[0].planningDate}.`,
+      )
     state.tasks.forEach((t) => {
       if (t.projectId && !state.projects.some((p) => p.id === t.projectId)) fail('Unknown project')
     })
@@ -96,12 +114,23 @@ export const stateSchema = z
       })
     })
   })
+export const stateV1Schema = z.object({ ...workspaceShape, version: z.literal(1) }).strict()
+export const stateSchema = z.union([
+  stateV2Schema,
+  stateV1Schema
+    .transform((state): z.input<typeof stateV2Schema> => ({
+      ...state,
+      version: 2,
+      planningBlocks: [],
+    }))
+    .pipe(stateV2Schema),
+])
 export type Category = z.infer<typeof categorySchema>
 export type Project = z.infer<typeof projectSchema>
 export type Task = z.infer<typeof taskSchema>
 export type WorkSession = z.infer<typeof sessionSchema>
 export type Interruption = z.infer<typeof interruptionSchema>
-export type CapState = z.infer<typeof stateSchema>
+export type CapState = z.infer<typeof stateV2Schema>
 export const categories: Record<Category, string> = {
   professional: 'Professionnel',
   personal: 'Personnel',

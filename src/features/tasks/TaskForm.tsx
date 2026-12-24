@@ -5,10 +5,12 @@ import { FormJourney } from '../../shared/components/FormJourney'
 export function TaskForm({
   task,
   projectId: initialProjectId,
+  initialDueDate = '',
   onClose,
 }: {
   task?: Task
   projectId?: string
+  initialDueDate?: string
   onClose: () => void
 }) {
   const { state, dispatch } = useWorkspace()
@@ -17,7 +19,7 @@ export function TaskForm({
   const [projectId, setProjectId] = useState(task?.projectId ?? initialProjectId ?? '')
   const [priority, setPriority] = useState(task?.priority ?? 2)
   const [estimate, setEstimate] = useState(task?.estimate ?? 25)
-  const [dueDate, setDueDate] = useState(task?.dueDate ?? '')
+  const [dueDate, setDueDate] = useState(task?.dueDate ?? initialDueDate)
   const [offline, setOffline] = useState(task?.offline ?? false)
   const [description, setDescription] = useState(task?.description ?? '')
   const [category, setCategory] = useState<Category>(task?.category ?? 'personal')

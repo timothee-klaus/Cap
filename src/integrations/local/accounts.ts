@@ -14,7 +14,7 @@ export function inspectLegacyWorkspace(storage: Pick<Storage, 'getItem'>, accoun
   const raw = storage.getItem(STORAGE_KEY)
   if (!raw) return null
   const state = stateSchema.parse(JSON.parse(raw))
-  if (!state.projects.length && !state.tasks.length && !state.sessions.length) return null
+  if (!state.projects.length && !state.tasks.length && !state.sessions.length && !state.planningBlocks.length) return null
   return { ...state, mode: 'personal' as const }
 }
 export function finishLegacyRecovery(

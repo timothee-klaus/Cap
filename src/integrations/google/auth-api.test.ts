@@ -140,7 +140,7 @@ describe('real REST adapter with mocked HTTP responses', () => {
     await api.write(remote, state)
     expect(fetcher).toHaveBeenCalledTimes(3)
     const body = JSON.parse(String(fetcher.mock.calls[2][1]?.body))
-    expect(body.requests).toHaveLength(4)
+    expect(body.requests).toHaveLength(5)
     const tasks = body.requests[1].updateCells
     expect(tasks.range.endRowIndex).toBe(remote.state.tasks.length + 1)
     expect(tasks.rows).toHaveLength(state.tasks.length + 1)

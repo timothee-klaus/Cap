@@ -15,6 +15,7 @@ import {
 } from '../tracking/rules'
 import { TaskRow } from '../tasks/TaskRow'
 import { ActivityCharts } from '../tracking/ActivityCharts'
+import { DayPlanner } from '../planning/DayPlanner'
 export function Dashboard({
   onTask,
   onProject,
@@ -59,7 +60,9 @@ export function Dashboard({
             })}
           </p>
           <h1>Aujourd’hui</h1>
-          <p>{todayActiveCount} tâche(s) à avancer. Commence par une seule.</p>
+          <p>
+            {todayActiveCount} échéance(s) aujourd’hui. Organise ton temps séparément ci-dessous.
+          </p>
         </div>
         <button
           className={`button ${offlineOnly ? 'selected' : 'secondary'}`}
@@ -70,13 +73,17 @@ export function Dashboard({
           {offlineOnly ? 'Sans électricité' : 'J’ai de l’électricité'}
         </button>
       </div>
+      <DayPlanner onTask={onTask} compact />
       <div className="dashboard-top">
         <section className="focus-card">
           <div className="focus-label">
             {open ? 'Tu as une session ouverte' : 'Maintenant, une seule chose'}
             <Icon name="compass" size={23} />
           </div>
-          <div className="focus-body" key={current?.id ?? (offlineOnly ? 'empty-offline' : 'empty')}>
+          <div
+            className="focus-body"
+            key={current?.id ?? (offlineOnly ? 'empty-offline' : 'empty')}
+          >
             {current ? (
               <>
                 <div className="focus-meta">
@@ -157,7 +164,7 @@ export function Dashboard({
         <section className="panel day-tasks">
           <div className="section-heading">
             <h2>
-              À faire aujourd’hui <span className="count">{todayActiveCount}</span>
+              Échéances aujourd’hui <span className="count">{todayActiveCount}</span>
             </h2>
             <Link className="text-button" to="/tasks">
               Toutes les tâches
@@ -170,11 +177,7 @@ export function Dashboard({
                 Mode sans électricité actif
                 {hiddenByOffline > 0 ? ` · ${hiddenByOffline} tâche(s) masquée(s)` : ''}
               </span>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => setOfflineOnly(false)}
-              >
+              <button type="button" className="text-button" onClick={() => setOfflineOnly(false)}>
                 Tout afficher
               </button>
             </div>

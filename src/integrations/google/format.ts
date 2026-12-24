@@ -2,7 +2,10 @@ import { stateSchema, type CapState } from '../../shared/model'
 
 type Kind = 'text' | 'number' | 'boolean' | 'json' | 'nullable'
 type Column = readonly [string, Kind]
-export const tableColumns: Record<'Projects' | 'Tasks' | 'Sessions', readonly Column[]> = {
+export const tableColumns: Record<
+  'Projects' | 'Tasks' | 'Sessions' | 'PlanningBlocks',
+  readonly Column[]
+> = {
   Projects: [
     ['id', 'text'],
     ['createdAt', 'text'],
@@ -46,8 +49,22 @@ export const tableColumns: Record<'Projects' | 'Tasks' | 'Sessions', readonly Co
     ['segments', 'json'],
     ['note', 'text'],
   ],
+  PlanningBlocks: [
+    ['id', 'text'],
+    ['createdAt', 'text'],
+    ['updatedAt', 'text'],
+    ['title', 'text'],
+    ['kind', 'text'],
+    ['taskId', 'nullable'],
+    ['planningDate', 'text'],
+    ['startTime', 'text'],
+    ['durationMinutes', 'number'],
+    ['status', 'text'],
+  ],
 }
-export const sheetNames = ['Projects', 'Tasks', 'Sessions', 'Metadata'] as const
+export const legacySheetNames = ['Projects', 'Tasks', 'Sessions', 'Metadata'] as const
+export const sheetNames = [...legacySheetNames, 'PlanningBlocks'] as const
+export type LegacySheetName = (typeof legacySheetNames)[number]
 export type SheetName = (typeof sheetNames)[number]
 export type Tables = Record<SheetName, string[][]>
 export const MAX_RECORDS = 10000
@@ -61,6 +78,7 @@ export function encodeWorkspace(state: CapState, revision: string, now: string):
     ['Projects', state.projects],
     ['Tasks', state.tasks],
     ['Sessions', state.sessions],
+    ['PlanningBlocks', state.planningBlocks],
   ] as const) {
     if (records.length > MAX_RECORDS)
       throw new Error('Ce document dépasse la limite de 10 000 enregistrements par onglet.')
@@ -83,7 +101,7 @@ export function encodeWorkspace(state: CapState, revision: string, now: string):
   tables.Metadata = [
     ['key', 'value'],
     ['app', 'cap'],
-    ['schemaVersion', '1'],
+    ['schemaVersion', '2'],
     ['syncRevision', revision],
     ['mode', state.mode],
     ['updatedAt', now],
@@ -133,10 +151,13 @@ function decodeTable(name: keyof typeof tableColumns, values: unknown[][]) {
       )
     })
 }
-export function decodeWorkspace(tables: Record<SheetName, unknown[][]>): {
+export function decodeWorkspace(
+  tables: Record<LegacySheetName, unknown[][]> & Partial<Record<'PlanningBlocks', unknown[][]>>,
+): {
   state: CapState
   revision: string
   updatedAt: string
+  schemaVersion: 1 | 2
 } {
   const metadata = tables.Metadata
   if (metadata[0]?.[0] !== 'key' || metadata[0]?.[1] !== 'value' || metadata[0]?.length !== 2)
@@ -154,26 +175,42 @@ export function decodeWorkspace(tables: Record<SheetName, unknown[][]>): {
   const meta = Object.fromEntries(entries.map((row) => [String(row[0]), row[1]]))
   if (
     meta.app !== 'cap' ||
-    String(meta.schemaVersion) !== '1' ||
+    !['1', '2'].includes(String(meta.schemaVersion)) ||
     typeof meta.syncRevision !== 'string' ||
     !meta.syncRevision ||
     typeof meta.updatedAt !== 'string' ||
     !Number.isFinite(Date.parse(meta.updatedAt))
   )
-    throw new Error('Ce document n’est pas un document Cap v1 valide.')
+    throw new Error('Ce document n’est pas un document Cap v1 ou v2 valide.')
+  const schemaVersion = Number(meta.schemaVersion) as 1 | 2
+  if (
+    schemaVersion === 1 &&
+    tables.PlanningBlocks?.slice(1).some((row) => row.some((cell) => cell !== '' && cell != null))
+  )
+    throw new Error(
+      'Un onglet PlanningBlocks contient déjà des données dans ce document v1. Elles sont conservées : vérifie sa version avant de migrer.',
+    )
+  if (schemaVersion === 1 && tables.PlanningBlocks?.length) decodeTable('PlanningBlocks', tables.PlanningBlocks)
   const parsed = stateSchema.safeParse({
-    version: 1,
+    version: 2,
     revision: 0,
     mode: meta.mode,
     projects: decodeTable('Projects', tables.Projects),
     tasks: decodeTable('Tasks', tables.Tasks),
     sessions: decodeTable('Sessions', tables.Sessions),
+    planningBlocks:
+      schemaVersion === 1 ? [] : decodeTable('PlanningBlocks', tables.PlanningBlocks ?? []),
   })
   if (!parsed.success)
     throw new Error(
       'Le document contient des données incohérentes (identifiants, dates, références ou sessions). Corrige-les dans Sheets avant de synchroniser ; tes données locales sont conservées.',
     )
-  return { state: parsed.data, revision: meta.syncRevision, updatedAt: meta.updatedAt }
+  return {
+    state: parsed.data,
+    revision: meta.syncRevision,
+    updatedAt: meta.updatedAt,
+    schemaVersion,
+  }
 }
 
 export function cellRows(values: string[][]) {

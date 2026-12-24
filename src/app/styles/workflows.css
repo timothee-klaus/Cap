@@ -1,4 +1,27 @@
 /* Project pages, task details, resume notification and structured form steps. */
+.detail-actions .button.task-delete-button {
+  flex: 0 0 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-width: 48px;
+  padding-inline: 0;
+}
+.task-delete-modal > p {
+  font-size: 16px;
+  line-height: 1.75;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.button.danger {
+  background: #a6373b;
+  border: 1px solid #df9194;
+  color: #fff;
+}
+.button.danger:hover {
+  background: #bb4146;
+}
 .is-done .task-title > span {
   color: #a4b0b8;
   text-decoration-color: #7c8992;

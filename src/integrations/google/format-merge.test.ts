@@ -37,7 +37,7 @@ describe('Sheets data contract', () => {
     expect(() => decodeWorkspace(tables)).toThrow('métadonnées')
     const future = encodeWorkspace(personal(), 'r1', now)
     future.Metadata[2][1] = '99'
-    expect(() => decodeWorkspace(future)).toThrow('v1 valide')
+    expect(() => decodeWorkspace(future)).toThrow('v1 ou v2 valide')
   })
   it('refuses cells exceeding the supported Sheets cell limit', () => {
     const state = personal(); state.tasks[0].description = 'x'.repeat(45001)

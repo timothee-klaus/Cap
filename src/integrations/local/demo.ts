@@ -1,12 +1,13 @@
 import type { CapState, Project, Task } from '../../shared/model'
 import { localDate } from '../../features/tracking/rules'
 export const emptyState = (): CapState => ({
-  version: 1,
+  version: 2,
   revision: 0,
   mode: 'personal',
   projects: [],
   tasks: [],
   sessions: [],
+  planningBlocks: [],
 })
 export function demoState(): CapState {
   const now = new Date()

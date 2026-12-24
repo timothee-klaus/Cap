@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useWorkspace } from '../../app/WorkspaceProvider'
 import { stateSchema, type CapState } from '../../shared/model'
-import { exportWorkspace, downloadJson } from '../../integrations/local/storage'
+import { exportWorkspace, downloadJson, migrationBackupKey } from '../../integrations/local/storage'
 import { Modal } from '../../shared/components/Modal'
 import { Icon } from '../../shared/components/Icon'
 import { GoogleSyncPanel } from './GoogleSyncPanel'
@@ -10,6 +10,13 @@ export function SettingsPage() {
   const [pending, setPending] = useState<CapState | null>(null)
   const [message, setMessage] = useState('')
   const [exported, setExported] = useState(false)
+  const [hasMigrationBackup] = useState(() => {
+    try {
+      return localStorage.getItem(migrationBackupKey(storageKey)) !== null
+    } catch {
+      return false
+    }
+  })
   const exportTimer = useRef<number | null>(null)
   useEffect(() => {
     return () => {
@@ -43,9 +50,9 @@ export function SettingsPage() {
       <section className="panel settings-section">
         <h2>Copie locale et sauvegardes</h2>
         <p>
-          Une copie de tes données reste dans ce navigateur. Si tu associes un document Google, tu
-          peux la synchroniser à ta demande. Exporte aussi une sauvegarde régulièrement : effacer
-          les données du navigateur supprime sa copie locale et sa configuration Google.
+          Une copie de tes données reste dans ce navigateur et se synchronise automatiquement avec
+          Google quand la connexion est disponible. Exporte aussi une sauvegarde régulièrement :
+          effacer les données du navigateur supprime sa copie locale et sa configuration Google.
         </p>
         <div className="settings-actions">
           <button
@@ -103,18 +110,35 @@ export function SettingsPage() {
           >
             Exporter le stockage brut
           </button>
+          {hasMigrationBackup && (
+            <div className="settings-actions">
+              <button
+                className="button secondary"
+                onClick={() => {
+                  try {
+                    const raw = localStorage.getItem(migrationBackupKey(storageKey))
+                    if (raw) downloadJson(raw, 'cap-v1-avant-migration.json')
+                  } catch {
+                    setMessage('La sauvegarde v1 ne peut pas être lue dans ce navigateur.')
+                  }
+                }}
+              >
+                Télécharger la sauvegarde avant migration v2
+              </button>
+            </div>
+          )}
         </details>
       </section>
       <GoogleSyncPanel />
       {pending && (
         <Modal title="Remplacer l’espace actuel ?" onClose={() => setPending(null)}>
           <p>
-            Cette action remplacera les projets, tâches et sessions de ce navigateur. Une sauvegarde
-            est recommandée.
+            Cette action remplacera les projets, tâches, sessions et créneaux de ce navigateur. Une
+            sauvegarde est recommandée.
           </p>
           <p className="muted">
             Nouvel espace : {pending.projects.length} projet(s), {pending.tasks.length} tâche(s),{' '}
-            {pending.sessions.length} session(s).
+            {pending.sessions.length} session(s), {pending.planningBlocks.length} créneau(x).
           </p>
           <div className="form-actions">
             <button className="button secondary" onClick={() => exportWorkspace(state)}>

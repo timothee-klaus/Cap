@@ -65,10 +65,10 @@ export async function applySync(
     )
   assertLocalUnchanged(getLocal(), plan.local)
   let verified = current
-  if (!sameWorkspace(merged, current.state)) {
+  if (current.schemaVersion === 1 || !sameWorkspace(merged, current.state)) {
     const revision = await api.write(current, merged)
     verified = await api.read(current.document.id)
-    if (verified.revision !== revision || !sameWorkspace(verified.state, merged))
+    if (verified.schemaVersion !== 2 || verified.revision !== revision || !sameWorkspace(verified.state, merged))
       throw new Error(
         'La relecture après envoi ne correspond pas aux données envoyées. Le document a peut-être changé en parallèle. Les données locales sont conservées ; relis le document avant de continuer.',
       )

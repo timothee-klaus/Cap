@@ -21,7 +21,8 @@ export function Modal({
     dialog.querySelector<HTMLElement>('input:not([type="checkbox"]), textarea, select')?.focus()
     return () => {
       dialog.close()
-      previous?.focus()
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
+      else document.getElementById('main-content')?.focus({ preventScroll: true })
     }
   }, [])
   return (
