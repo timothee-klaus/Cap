@@ -60,9 +60,7 @@ export function Dashboard({
             })}
           </p>
           <h1>Aujourd’hui</h1>
-          <p>
-            {todayActiveCount} échéance(s) aujourd’hui. Organise ton temps séparément ci-dessous.
-          </p>
+          <p>{todayActiveCount} échéance(s) aujourd’hui. Commence par une seule action.</p>
         </div>
         <button
           className={`button ${offlineOnly ? 'selected' : 'secondary'}`}
@@ -73,7 +71,6 @@ export function Dashboard({
           {offlineOnly ? 'Sans électricité' : 'J’ai de l’électricité'}
         </button>
       </div>
-      <DayPlanner onTask={onTask} compact />
       <div className="dashboard-top">
         <section className="focus-card">
           <div className="focus-label">
@@ -160,6 +157,7 @@ export function Dashboard({
           <p className="panel-note">Tu gardes la main sur l’ordre des priorités.</p>
         </section>
       </div>
+      <DayPlanner onTask={onTask} compact />
       <div className="dashboard-middle">
         <section className="panel day-tasks">
           <div className="section-heading">

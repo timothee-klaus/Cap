@@ -104,10 +104,11 @@
   font-size: 14px;
 }
 .google-sync-error {
-  border-left: 3px solid #d9ae8a;
-  padding: 12px 17px;
+  border: 1px solid rgb(232 168 182 / 40%);
+  border-radius: 12px;
+  padding: 13px 16px;
   margin: 22px 0;
-  background: #00000015;
+  background: rgb(118 46 62 / 24%);
 }
 .google-sync-error > p {
   font-size: 14px;

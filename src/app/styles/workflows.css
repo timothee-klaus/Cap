@@ -289,8 +289,10 @@
 }
 .project-blocker {
   margin-top: 20px;
-  border-left: 3px solid var(--accent);
-  padding-left: 14px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: rgb(114 205 180 / 8%);
+  border: 1px solid rgb(114 205 180 / 24%);
 }
 .project-blocker h3 {
   font-size: 14px;
@@ -407,8 +409,7 @@
   width: 100%;
   pointer-events: auto;
   background: var(--glass-sheet-bg);
-  border: 1px solid rgb(255 255 255 / 24%);
-  border-left: 3px solid var(--accent);
+  border: 1px solid rgb(114 205 180 / 34%);
   border-radius: 18px;
   padding: 18px 20px;
   box-shadow:
