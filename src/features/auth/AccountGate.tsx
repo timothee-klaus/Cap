@@ -97,19 +97,24 @@ function WorkspaceBootstrap({ children }: { children: ReactNode }) {
   if (sync.workspaceReady) return children
   return (
     <main className="login-page">
-      <section className={`login-panel account-start ${sync.plan ? 'account-review' : ''}`}>
+      <section
+        className={`login-panel account-start account-opening ${sync.plan ? 'account-review' : ''}`}
+        aria-labelledby="workspace-opening-heading"
+      >
         <div className="login-brand-inline">
           <Icon name="compass" size={26} />
           <span>cap</span>
         </div>
-        <h1>
+        <h1 id="workspace-opening-heading">
           {sync.plan
             ? 'Retrouver ton travail'
-            : sync.availableWorkspaces.length > 1
-              ? 'Choisir ton espace'
-              : 'Ouverture de ton espace'}
+            : sync.error
+              ? 'Ton espace n’a pas pu s’ouvrir'
+              : sync.availableWorkspaces.length > 1
+                ? 'Choisir ton espace'
+                : 'Ouverture de ton espace'}
         </h1>
-        <p>{session.user?.email}</p>
+        <p className="account-email">{session.user?.email}</p>
         {sync.busy && <p role="status">{sync.phase}</p>}
         {!sync.busy && !sync.error && sync.availableWorkspaces.length === 0 && !sync.plan && (
           <button className="button primary" onClick={() => sync.openWorkspace()}>
@@ -117,38 +122,51 @@ function WorkspaceBootstrap({ children }: { children: ReactNode }) {
           </button>
         )}
         {sync.error && (
-          <div className="login-error" role="alert">
-            <p>{sync.error}</p>
-            <button
-              className="button secondary"
-              disabled={sync.busy}
-              onClick={() => sync.openWorkspace()}
-            >
-              Réessayer
-            </button>
-            <button className="text-button" disabled={sync.busy} onClick={sync.rediscoverWorkspace}>
-              Rechercher mon espace Google
-            </button>
-            <button
-              className="text-button"
-              onClick={() =>
-                downloadJson(
-                  localStorage.getItem(workspace.storageKey) ?? '{}',
-                  'cap-raw-recovery.json',
-                )
-              }
-            >
-              Exporter le stockage brut
-            </button>
-            {!sync.connected && (
+          <div className="account-error">
+            <p className="account-error-message" role="alert">
+              {sync.error}
+            </p>
+            <div className="account-error-actions">
               <button
                 className="button primary"
-                disabled={sync.busy || !sync.ready}
-                onClick={sync.connect}
+                disabled={sync.busy}
+                onClick={() => sync.openWorkspace()}
               >
-                Reconnecter Google
+                Réessayer
               </button>
-            )}
+              <button
+                className="button secondary"
+                disabled={sync.busy}
+                onClick={sync.rediscoverWorkspace}
+              >
+                Rechercher mon espace
+              </button>
+              {!sync.connected && (
+                <button
+                  className="button primary"
+                  disabled={sync.busy || !sync.ready}
+                  onClick={sync.connect}
+                >
+                  Reconnecter Google
+                </button>
+              )}
+            </div>
+            <details className="account-recovery">
+              <summary>Options de récupération</summary>
+              <p>Tu peux télécharger les données présentes sur cet appareil pour les conserver.</p>
+              <button
+                className="button secondary"
+                onClick={() =>
+                  downloadJson(
+                    localStorage.getItem(workspace.storageKey) ?? '{}',
+                    'cap-raw-recovery.json',
+                  )
+                }
+              >
+                <Icon name="download" size={18} />
+                Télécharger mes données locales
+              </button>
+            </details>
           </div>
         )}
         {!sync.busy && sync.availableWorkspaces.length > 1 && !sync.plan && (
@@ -173,13 +191,15 @@ function WorkspaceBootstrap({ children }: { children: ReactNode }) {
             onCancel={sync.continueLocal}
           />
         )}
-        <button
-          className="text-button account-signout"
-          disabled={sync.busy}
-          onClick={session.signOut}
-        >
-          Changer de compte
-        </button>
+        <div className="account-opening-footer">
+          <button
+            className="text-button account-signout"
+            disabled={sync.busy}
+            onClick={session.signOut}
+          >
+            Changer de compte
+          </button>
+        </div>
       </section>
     </main>
   )

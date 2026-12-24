@@ -46,6 +46,11 @@ export function LoginPage() {
             Termine la connexion dans la fenêtre Google.
           </p>
         )}
+        {session.clientId && !session.ready && session.online && !session.error && (
+          <p className="login-status" role="status">
+            Chargement de la connexion Google…
+          </p>
+        )}
         {!session.online && (
           <p className="login-error" role="alert">
             Une connexion Internet est nécessaire pour ouvrir ton compte.
@@ -53,7 +58,8 @@ export function LoginPage() {
         )}
         {!session.clientId && (
           <p className="login-error" role="status">
-            La connexion Google n’est pas encore activée pour cette installation.
+            La connexion est indisponible : le Client ID Google de cette installation n’est pas
+            configuré. Il doit être renseigné avant de pouvoir se connecter.
           </p>
         )}
         {session.error && (

@@ -1,6 +1,6 @@
 # Activer la connexion Google de Cap
 
-Cap s’ouvre sur une page de connexion avec un seul bouton **Continuer avec Google**. Il n’y a plus de démonstration ni de formulaire technique dans le parcours utilisateur. Le code utilise les véritables API Google. Les tests utilisent des réponses explicitement simulées ; la validation avec ton compte reste à faire, car aucun client OAuth n’a encore été créé.
+Cap s’ouvre sur une page de connexion avec un seul bouton **Continuer avec Google**. Il n’y a plus de démonstration ni de formulaire technique dans le parcours utilisateur. Le code utilise les véritables API Google. Le Client ID public a été configuré en local et le chargement du vrai script Google a été vérifié. La connexion avec consentement et les échanges Sheets sur ton compte restent à valider ; les tests automatisés utilisent des réponses explicitement simulées.
 
 ## 1. Configuration Google Cloud, une seule fois
 
@@ -15,6 +15,8 @@ Cap s’ouvre sur une page de connexion avec un seul bouton **Continuer avec Goo
    ```text
    http://localhost
    http://localhost:5173
+   https://stark-cap.vercel.app
+   https://cap.klaus.software
    ```
 
    Si tu utilises `http://127.0.0.1:5173`, ajoute aussi cette origine exacte. Aucun chemin ni barre finale. Ajoute l’origine HTTPS lors du déploiement.
@@ -32,6 +34,10 @@ VITE_GOOGLE_CLIENT_ID=ton-client-id.apps.googleusercontent.com
 ```
 
 Redémarre `npm run dev`, puis ouvre `http://localhost:5173`. Pour un déploiement, définis cette variable dans l’hébergement **avant de construire** l’application. Le Client ID est public ; ne place jamais de secret ni de jeton dans une variable `VITE_`.
+
+Pour le projet Vercel **stark-cap**, ouvre **Settings → Environment Variables** et ajoute `VITE_GOOGLE_CLIENT_ID` avec la même valeur publique que dans `.env.local`. Sélectionne **Production**, ainsi que **Preview** si tu utilises cet environnement, puis enregistre. Ouvre ensuite **Deployments** et relance le déploiement concerné avec **Redeploy**. Une variable ajoutée après un build ne modifie pas le JavaScript déjà déployé.
+
+Dans Google Cloud, ajoute les deux domaines ci-dessus aux **origines JavaScript autorisées** du même client OAuth, sans chemin `/login` ni barre finale. Le domaine personnalisé doit aussi être associé au projet Vercel et disposer des enregistrements DNS indiqués par Vercel avant d’être utilisable.
 
 Sans cette configuration, la page indique que la connexion n’est pas activée et son bouton reste désactivé. Aucun succès fictif n’est affiché. Un Client ID public saisi dans l’ancienne version est accepté pour faciliter la migration.
 
