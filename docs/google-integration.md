@@ -1,0 +1,79 @@
+# Activer la connexion Google de Cap
+
+Cap s’ouvre sur une page de connexion avec un seul bouton **Continuer avec Google**. Il n’y a plus de démonstration ni de formulaire technique dans le parcours utilisateur. Le code utilise les véritables API Google. Les tests utilisent des réponses explicitement simulées ; la validation avec ton compte reste à faire, car aucun client OAuth n’a encore été créé.
+
+## 1. Configuration Google Cloud, une seule fois
+
+1. Ouvre [Google Cloud Console](https://console.cloud.google.com/) et crée un projet **Cap**.
+2. Active **Google Sheets API** et **Google Drive API** dans la bibliothèque des API.
+3. Dans **Google Auth Platform**, renseigne le nom Cap, une adresse d’assistance et une adresse de contact.
+4. Configure l’audience : pour un compte personnel, choisis **Externe**, garde le statut **Test** et ajoute ton adresse Google aux utilisateurs de test.
+5. Configure les autorisations `openid`, `email`, `profile` et `https://www.googleapis.com/auth/drive.file`. Les trois premières permettent de vérifier ton identité ; la dernière limite les fichiers accessibles à ceux autorisés pour Cap.
+6. Dans **Clients**, crée un client OAuth de type **Application Web**.
+7. Ajoute les origines JavaScript autorisées correspondant à ton installation :
+
+   ```text
+   http://localhost
+   http://localhost:5173
+   ```
+
+   Si tu utilises `http://127.0.0.1:5173`, ajoute aussi cette origine exacte. Aucun chemin ni barre finale. Ajoute l’origine HTTPS lors du déploiement.
+
+8. Copie le **Client ID public**, terminé par `.apps.googleusercontent.com`. Aucun secret client n’est utilisé dans Cap. Ce flux par fenêtre Google ne nécessite pas de redirection backend.
+
+Consulte la [configuration officielle du client Google](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid) si les libellés de la console changent.
+
+## 2. Configuration de l’installation
+
+Crée `.env.local` à la racine du projet, à partir de `.env.example` :
+
+```dotenv
+VITE_GOOGLE_CLIENT_ID=ton-client-id.apps.googleusercontent.com
+```
+
+Redémarre `npm run dev`, puis ouvre `http://localhost:5173`. Pour un déploiement, définis cette variable dans l’hébergement **avant de construire** l’application. Le Client ID est public ; ne place jamais de secret ni de jeton dans une variable `VITE_`.
+
+Sans cette configuration, la page indique que la connexion n’est pas activée et son bouton reste désactivé. Aucun succès fictif n’est affiché. Un Client ID public saisi dans l’ancienne version est accepté pour faciliter la migration.
+
+## 3. Parcours utilisateur
+
+1. Clique sur **Continuer avec Google**, choisis ton compte et autorise les accès demandés.
+2. Cap vérifie l’identité avec le service Google `userinfo`, puis recherche les documents Cap compatibles appartenant à ce compte et accessibles à l’application.
+3. Un espace existant s’ouvre automatiquement. S’il y en a plusieurs, choisis son nom. S’il n’y en a aucun, Cap crée un tableur privé **Cap — espace personnel**, avec les onglets `Projects`, `Tasks`, `Sessions`, `Metadata`, puis vérifie son contenu par relecture. Cette création transmet la copie initiale de l’espace.
+4. Si des données de l’ancienne version existent sur cet appareil, choisis explicitement de les conserver ou de commencer sans importer. L’original reste conservé et téléchargeable. Il n’est proposé qu’au premier compte qui effectue ce choix.
+5. Si des données locales et distantes existent sans base commune connue, un aperçu demande de vérifier la fusion. Tu peux continuer localement sans modifier Google.
+
+Le lien du tableur est dans **Réglages & données → Compte et synchronisation**. Cap ne rend pas le fichier public et ne change pas son partage. Les fichiers non autorisés pour ce client `drive.file` ne sont pas accessibles simplement en collant leur URL.
+
+## 4. Synchroniser et se déconnecter
+
+Les modifications restent enregistrées localement pendant le travail. Dans les réglages, **Synchroniser** compare les versions avant confirmation. Les conflits exigent un choix explicite entre la version de cet appareil et la version Google, pour l’enregistrement complet. L’envoi relit le document avant écriture, met les quatre onglets à jour en une requête puis vérifie le résultat. Les autres onglets sont préservés.
+
+Les changements ne sont pas envoyés en arrière-plan. Sheets ne fournit pas de verrou compare-and-swap pour ce parcours : une modification concurrente entre la dernière lecture et l’écriture reste possible. Évite les éditions simultanées et termine une session avant de changer d’appareil. L’historique de versions de Google peut aider à récupérer une modification écrasée.
+
+**Se déconnecter** revient à la page de connexion et masque l’espace. Les copies locales restent disponibles pour la prochaine connexion au même compte. Elles sont séparées par l’identifiant Google `sub`, ainsi que l’association du document et la base de comparaison.
+
+L’identité et le jeton restent uniquement en mémoire : un rechargement demande une nouvelle connexion. Quand le jeton expire dans une page déjà ouverte, le travail local peut continuer ; **Reconnecter Google** rétablit la synchronisation. Il n’y a ni session serveur ni coffre local chiffré : la page de connexion ne protège pas les fichiers du navigateur contre une personne ayant accès au même profil système. N’utilise pas un profil navigateur partagé pour des données confidentielles.
+
+## 5. Premier essai sur ton compte
+
+1. Connecte-toi et vérifie la création des quatre onglets dans le document privé.
+2. Ajoute une tâche, synchronise et vérifie sa ligne dans Sheets.
+3. Modifie son titre dans Sheets ; synchronise et vérifie la récupération dans Cap.
+4. Modifie le même titre des deux côtés ; vérifie que le choix de conflit est demandé et respecté.
+5. Recharge Cap : la page de connexion doit revenir et les données doivent réapparaître après connexion.
+6. Déconnecte-toi, utilise un autre compte et vérifie que ses données sont distinctes.
+
+## Dépannage
+
+- **Connexion non activée** : vérifier `.env.local`, puis redémarrer Vite ou reconstruire le déploiement.
+- **origin_mismatch** : vérifier le type Application Web, le port et l’origine exacte dans Google Cloud.
+- **Compte refusé** : ajouter cette adresse aux utilisateurs de test du bon projet.
+- **Fenêtre bloquée** : autoriser les fenêtres Google pour Cap puis recliquer.
+- **Erreur 403** : vérifier l’activation des API et les autorisations du compte.
+- **Association illisible ou document déplacé** : utiliser **Rechercher mon espace Google** sur l’écran d’ouverture. Les projets locaux restent conservés.
+- **Création interrompue** : rechercher de nouveau le document avant de réessayer pour éviter les doublons.
+
+La connexion de Cap ne donne aucun accès à ChatGPT. Autorise séparément le même document dans ChatGPT, sans le rendre public. Le [contrat de données](data-format.md) décrit les règles à respecter.
+
+Références : [GIS token model](https://developers.google.com/identity/oauth2/web/guides/use-token-model), [drive.file](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [création Sheets](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/create).
