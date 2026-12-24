@@ -9,4 +9,4 @@
 @import './app/styles/responsive.css';
 @import './app/styles/glass.css';
 @import './app/styles/workflows.css';
-
+@import './features/auth/auth.css';
