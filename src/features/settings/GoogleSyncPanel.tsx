@@ -1,6 +1,7 @@
 import { useGoogleSession } from '../../integrations/google/GoogleSessionProvider'
 import { useGoogleSync } from '../../integrations/google/GoogleSyncProvider'
 import { SyncPreview } from './SyncPreview'
+import { ProfileAvatar } from '../../shared/components/ProfileAvatar'
 
 export function GoogleSyncPanel() {
   const session = useGoogleSession()
@@ -12,9 +13,13 @@ export function GoogleSyncPanel() {
       aria-labelledby="google-heading"
     >
       <h2 id="google-heading">Compte et synchronisation</h2>
-      <p>
-        {session.user?.name ?? 'Ton compte Google'} · {session.user?.email}
-      </p>
+      <div className="account-profile">
+        <ProfileAvatar user={session.user} />
+        <div>
+          <strong>{session.user?.name ?? 'Ton compte Google'}</strong>
+          <p>{session.user?.email}</p>
+        </div>
+      </div>
       {sync.config.document && (
         <div className="google-document">
           <a

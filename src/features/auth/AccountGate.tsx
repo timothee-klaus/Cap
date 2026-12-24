@@ -12,6 +12,7 @@ import { downloadJson, STORAGE_KEY } from '../../integrations/local/storage'
 import { LoginPage } from './LoginPage'
 import { SyncPreview } from '../settings/SyncPreview'
 import { Icon } from '../../shared/components/Icon'
+import { ProfileAvatar } from '../../shared/components/ProfileAvatar'
 
 function WorkspaceEntry({ children }: { children: ReactNode }) {
   const session = useGoogleSession(),
@@ -114,7 +115,10 @@ function WorkspaceBootstrap({ children }: { children: ReactNode }) {
                 ? 'Choisir ton espace'
                 : 'Ouverture de ton espace'}
         </h1>
-        <p className="account-email">{session.user?.email}</p>
+        <div className="account-identity">
+          <ProfileAvatar user={session.user} />
+          <p className="account-email">{session.user?.email}</p>
+        </div>
         {sync.busy && <p role="status">{sync.phase}</p>}
         {!sync.busy && !sync.error && sync.availableWorkspaces.length === 0 && !sync.plan && (
           <button className="button primary" onClick={() => sync.openWorkspace()}>

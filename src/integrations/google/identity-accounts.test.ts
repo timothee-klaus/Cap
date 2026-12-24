@@ -12,10 +12,19 @@ describe('Google identity and account boundaries', () => {
   it('loads identity from Google with the in-memory credential', async () => {
     const fetcher = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(new Response(JSON.stringify({ sub: '123', email: 'me@example.com' })))
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            sub: '123',
+            email: 'me@example.com',
+            picture: 'https://lh3.googleusercontent.com/profile-photo',
+          }),
+        ),
+      )
     expect(await readGoogleUser(() => 'memory-token', fetcher)).toEqual({
       sub: '123',
       email: 'me@example.com',
+      picture: 'https://lh3.googleusercontent.com/profile-photo',
     })
     expect(fetcher).toHaveBeenCalledWith(
       'https://openidconnect.googleapis.com/v1/userinfo',

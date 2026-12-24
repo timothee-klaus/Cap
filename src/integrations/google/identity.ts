@@ -3,6 +3,11 @@ export const googleUserSchema = z.object({
   sub: z.string().regex(/^[a-zA-Z0-9_-]{1,255}$/),
   email: z.email(),
   name: z.string().optional(),
+  picture: z
+    .url()
+    .refine((value) => new URL(value).protocol === 'https:')
+    .optional()
+    .catch(undefined),
 })
 export type GoogleUser = z.infer<typeof googleUserSchema>
 export async function readGoogleUser(

@@ -16,6 +16,8 @@ import { SettingsPage } from './features/settings/SettingsPage'
 import { Icon, type IconName } from './shared/components/Icon'
 import type { Project, Task } from './shared/model'
 import { useGoogleSync } from './integrations/google/GoogleSyncProvider'
+import { useGoogleSession } from './integrations/google/GoogleSessionProvider'
+import { ProfileAvatar } from './shared/components/ProfileAvatar'
 const navigation: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Aujourd’hui', icon: 'dashboard' },
   { to: '/tasks', label: 'Mes tâches', icon: 'tasks' },
@@ -25,6 +27,7 @@ const navigation: { to: string; label: string; icon: IconName }[] = [
 export default function App() {
   const { state, error } = useWorkspace()
   const googleSync = useGoogleSync()
+  const { user } = useGoogleSession()
   const { pathname, hash } = useLocation()
   const navigate = useNavigate()
   useEffect(() => {
@@ -171,8 +174,13 @@ export default function App() {
               <Icon name="plus" size={16} />
               Capture rapide<kbd>N</kbd>
             </button>
-            <Link to="/settings" className="profile-avatar" aria-label="Ouvrir les réglages">
-              C
+            <Link
+              to="/settings"
+              className="profile-avatar"
+              aria-label="Ouvrir les réglages"
+              title={user?.name || user?.email}
+            >
+              <ProfileAvatar user={user} />
             </Link>
           </div>
         </header>
