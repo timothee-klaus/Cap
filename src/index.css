@@ -1,0 +1,12 @@
+@import '@fontsource-variable/manrope';
+@import 'tailwindcss';
+@import './features/settings/google.css';
+
+@import './app/styles/base.css';
+@import './app/styles/workspace.css';
+@import './app/styles/dashboard.css';
+@import './app/styles/features.css';
+@import './app/styles/responsive.css';
+@import './app/styles/glass.css';
+@import './app/styles/workflows.css';
+
