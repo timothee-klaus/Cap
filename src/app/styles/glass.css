@@ -81,7 +81,6 @@ body::before {
   border-radius: 24px;
   box-shadow: var(--glass-shadow), var(--glass-specular);
   backdrop-filter: blur(34px) saturate(135%) brightness(1.03);
-  -webkit-backdrop-filter: blur(34px) saturate(135%) brightness(1.03);
 }
 .main-shell {
   margin-left: 268px;
@@ -105,7 +104,6 @@ body::before {
   border: 1px solid var(--glass-border);
   box-shadow: 0 12px 32px rgb(0 0 0 / 24%), var(--glass-specular);
   backdrop-filter: blur(30px) saturate(130%) brightness(1.03);
-  -webkit-backdrop-filter: blur(30px) saturate(130%) brightness(1.03);
 }
 .panel,
 .project-mini,
@@ -115,7 +113,6 @@ body::before {
   border-radius: 22px;
   box-shadow: var(--glass-shadow), var(--glass-specular);
   backdrop-filter: blur(26px) saturate(130%) brightness(1.03);
-  -webkit-backdrop-filter: blur(26px) saturate(130%) brightness(1.03);
   text-shadow: 0 1px 2px rgb(0 0 0 / 28%);
 }
 .focus-card {
@@ -127,7 +124,6 @@ body::before {
     inset 0 1px 0 rgb(255 255 255 / 44%),
     inset 1px 0 0 rgb(255 255 255 / 18%);
   backdrop-filter: blur(30px) saturate(135%) brightness(1.04);
-  -webkit-backdrop-filter: blur(30px) saturate(135%) brightness(1.04);
   padding: 28px;
   min-height: 280px;
   display: flex;
@@ -142,7 +138,6 @@ body::before {
   border-radius: 20px;
   box-shadow: var(--glass-shadow), var(--glass-specular);
   backdrop-filter: blur(30px) saturate(130%);
-  -webkit-backdrop-filter: blur(30px) saturate(130%);
   padding: 18px 22px;
 }
 .sidebar-header {
@@ -486,7 +481,6 @@ kbd {
   border: 1px solid var(--glass-border);
   box-shadow: 0 8px 24px rgb(0 0 0 / 18%), var(--glass-specular);
   backdrop-filter: blur(26px) saturate(130%) brightness(1.03);
-  -webkit-backdrop-filter: blur(26px) saturate(130%) brightness(1.03);
   color: #ebf0f4;
   font-size: 13px;
   font-weight: 500;
@@ -533,7 +527,6 @@ h1 {
   align-self: center;
   margin: 0;
   backdrop-filter: blur(26px) saturate(130%);
-  -webkit-backdrop-filter: blur(26px) saturate(130%);
 }
 .dashboard-top,
 .dashboard-middle {
@@ -1092,7 +1085,6 @@ textarea::placeholder {
   border-radius: 24px;
   padding: 28px;
   backdrop-filter: blur(42px) saturate(135%);
-  -webkit-backdrop-filter: blur(42px) saturate(135%);
   box-shadow:
     0 32px 84px rgb(0 0 0 / 56%),
     var(--glass-specular);
@@ -1101,7 +1093,6 @@ textarea::placeholder {
 .modal::backdrop {
   background: rgb(8 10 12 / 46%);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 .modal-heading h2 {
   font-size: 24px;
@@ -1183,7 +1174,6 @@ summary {
   color: #b4e8d8;
   box-shadow: var(--glass-shadow), var(--glass-specular);
   backdrop-filter: blur(26px) saturate(130%);
-  -webkit-backdrop-filter: blur(26px) saturate(130%);
   border-radius: 18px;
 }
 .attention-strip strong {
@@ -1204,7 +1194,6 @@ summary {
   background: rgb(118 46 62 / 84%);
   border-color: rgb(232 168 182 / 70%);
   backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
   border-radius: 14px;
   font-size: 14px;
   font-weight: 500;
@@ -1322,7 +1311,6 @@ summary {
     border-radius: 24px;
     box-shadow: 0 14px 36px rgb(0 0 0 / 40%), var(--glass-specular);
     backdrop-filter: blur(34px) saturate(135%);
-    -webkit-backdrop-filter: blur(34px) saturate(135%);
   }
   .sidebar nav {
     gap: 4px;

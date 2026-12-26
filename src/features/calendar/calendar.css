@@ -705,7 +705,6 @@
     border-top: 1px solid var(--border);
     background: var(--glass-sheet-bg);
     backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
   }
 }
 @media (max-width: 640px) {
