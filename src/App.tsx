@@ -20,6 +20,8 @@ import { useGoogleSession } from './integrations/google/GoogleSessionProvider'
 import { ProfileAvatar } from './shared/components/ProfileAvatar'
 import { CalendarPage } from './features/calendar/CalendarPage'
 import { DayPlanner } from './features/planning/DayPlanner'
+import { recentProjects } from './features/tracking/rules'
+import { ProductivityReminders } from './features/tracking/ProductivityReminders'
 const navigation: { to: string; label: string; shortLabel: string; icon: IconName }[] = [
   { to: '/', label: 'Aujourd’hui', shortLabel: 'Jour', icon: 'dashboard' },
   { to: '/planning', label: 'Planning', shortLabel: 'Planning', icon: 'clock' },
@@ -34,6 +36,14 @@ export default function App() {
   const { user } = useGoogleSession()
   const { pathname, hash } = useLocation()
   const navigate = useNavigate()
+  useEffect(() => {
+    const openReminder = (event: MessageEvent) => {
+      if (event.data?.type === 'CAP_OPEN_REMINDER')
+        navigate(event.data.url === '/planning' ? '/planning' : '/')
+    }
+    navigator.serviceWorker?.addEventListener('message', openReminder)
+    return () => navigator.serviceWorker?.removeEventListener('message', openReminder)
+  }, [navigate])
   useEffect(() => {
     const target = hash ? document.getElementById(hash.slice(1)) : null
     if (target) target.scrollIntoView({ block: 'start' })
@@ -52,7 +62,7 @@ export default function App() {
     else setTaskForm({ projectId })
   }
   const openProject = (project?: Project) => setProjectForm({ project })
-  const activeProjects = state.projects
+  const activeProjects = recentProjects(state)
     .filter((p) => ['active', 'planned'].includes(p.status))
     .slice(0, 4)
   const routeContext = (() => {
@@ -211,7 +221,7 @@ export default function App() {
               <Link to="/settings#google-sync">Vérifier les versions</Link>
             </div>
           )}
-          <SessionPanel onTask={openTask} />
+          {pathname !== '/' && <SessionPanel onTask={openTask} />}
           <div className="route-stage" key={pathname}>
             <Routes>
               <Route
@@ -300,6 +310,7 @@ export default function App() {
         <ProjectForm project={projectForm.project} onClose={() => setProjectForm(null)} />
       )}
       <div className="notification-dock">
+        <ProductivityReminders scope="planning" />
         <ResumeNotification />
         <ActionToast />
       </div>

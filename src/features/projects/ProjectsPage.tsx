@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useWorkspace } from '../../app/WorkspaceProvider'
 import { categories, projectStatuses, type Project } from '../../shared/model'
 import { Icon } from '../../shared/components/Icon'
-import { activeDevelopmentProjects, projectProgress, inactiveProjects } from '../tracking/rules'
+import { activeDevelopmentProjects, projectProgress, inactiveProjects, recentProjects } from '../tracking/rules'
 export function ProjectsPage({ onProject }: { onProject: (project?: Project) => void }) {
   const { state } = useWorkspace()
   const [filter, setFilter] = useState('all')
@@ -47,7 +47,7 @@ export function ProjectsPage({ onProject }: { onProject: (project?: Project) => 
         </label>
       </div>
       <div className="project-grid">
-        {state.projects
+        {recentProjects(state)
           .filter((p) => filter === 'all' || p.status === filter)
           .map((p) => {
             const progress = projectProgress(p, state.tasks)

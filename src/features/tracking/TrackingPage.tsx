@@ -1,8 +1,12 @@
 import { useWorkspace } from '../../app/WorkspaceProvider'
 import { ActivityCharts } from './ActivityCharts'
 import { formatDuration, sessionDuration } from './rules'
+import { useState } from 'react'
+import { SessionCorrection } from './SessionCorrection'
 export function TrackingPage() {
   const { state } = useWorkspace()
+  const [correcting, setCorrecting] = useState<string | null>(null)
+  const correction = state.sessions.find((s) => s.id === correcting)
   const completed = state.tasks.filter((t) => t.status === 'done')
   return (
     <>
@@ -30,7 +34,9 @@ export function TrackingPage() {
               </small>
               {s.note && <p>{s.note}</p>}
             </div>
-            <span>{formatDuration(sessionDuration(s))}</span>
+            <div className="history-time"><span>{formatDuration(sessionDuration(s))}</span>
+              <button className="text-button" onClick={() => setCorrecting(s.id)} aria-label={`Corriger le temps de ${state.tasks.find((t) => t.id === s.taskId)?.title}`}>Corriger le temps</button>
+            </div>
           </div>
         ))}
         {!state.sessions.length && (
@@ -40,6 +46,7 @@ export function TrackingPage() {
           </div>
         )}
       </section>
+      {correction && <SessionCorrection session={correction} onClose={() => setCorrecting(null)} />}
     </>
   )
 }

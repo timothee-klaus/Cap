@@ -3,12 +3,13 @@ import { useWorkspace } from '../../app/WorkspaceProvider'
 import { taskStatuses, type Task } from '../../shared/model'
 import { Icon } from '../../shared/components/Icon'
 import { TaskRow } from './TaskRow'
+import { recentTasks } from '../tracking/rules'
 export function TasksPage({ onTask }: { onTask: (task?: Task) => void }) {
   const { state, completingIds } = useWorkspace()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('pending')
   const [project, setProject] = useState('all')
-  const filtered = state.tasks
+  const filtered = recentTasks(state)
     .filter(
       (t) =>
         t.title.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')) &&
@@ -18,7 +19,6 @@ export function TasksPage({ onTask }: { onTask: (task?: Task) => void }) {
             : t.status === filter)) &&
         (project === 'all' || (project === 'inbox' ? !t.projectId : t.projectId === project)),
     )
-    .sort((a, b) => a.priority - b.priority)
   return (
     <>
       <div className="page-heading">
@@ -69,7 +69,7 @@ export function TasksPage({ onTask }: { onTask: (task?: Task) => void }) {
       <section className="panel">
         <div className="section-heading">
           <h2>{filtered.length} tâche(s)</h2>
-          <span className="muted">Ouvre une tâche pour voir son contexte</span>
+          <span className="muted">À reprendre, puis activité récente</span>
         </div>
         {filtered.map((t) => (
           <TaskRow key={t.id} task={t} onEdit={onTask} willLeave={filter === 'pending'} />

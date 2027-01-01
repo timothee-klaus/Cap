@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { createGoogleAuth, loadGoogleIdentity } from './auth'
 import { clientIdSchema, GOOGLE_CONFIG_KEY } from './config'
 import { readGoogleUser, type GoogleUser } from './identity'
+import { revokePushForAccount } from '../push/client'
 
 function deploymentClientId() {
   const configured = clientIdSchema.safeParse(import.meta.env.VITE_GOOGLE_CLIENT_ID)
@@ -73,6 +74,10 @@ export function GoogleSessionProvider({ children }: { children: ReactNode }) {
     [auth],
   )
   function signOut() {
+    if (user)
+      void revokePushForAccount(`cap.workspace.v1:${user.sub}`, auth.getToken).catch(() => {
+        /* Browser unsubscription also invalidates the remote endpoint. */
+      })
     epoch.current++
     auth.disconnect()
     setUser(null)
@@ -84,10 +89,16 @@ export function GoogleSessionProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError('')
     const currentEpoch = epoch.current
+    let previousToken = ''
+    try { previousToken = auth.getToken() } catch { /* No previous connected account. */ }
     try {
       await auth.authorize(clientId)
       const profile = await readGoogleUser(auth.getToken)
       if (epoch.current !== currentEpoch) return false
+      if (user && user.sub !== profile.sub) {
+        await revokePushForAccount(`cap.workspace.v1:${user.sub}`, () => previousToken)
+        if (epoch.current !== currentEpoch) return false
+      }
       setUser(profile)
       return true
     } catch {

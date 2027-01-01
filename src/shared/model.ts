@@ -20,7 +20,7 @@ export const interruptionSchema = z.object({
   reason: z.string(),
   completed: z.string(),
   remaining: z.string(),
-  nextAction: z.string().min(1),
+  nextAction: z.string(),
   condition: z.string(),
   checkDate: optionalDate,
 })

@@ -34,7 +34,7 @@ export function projectActivity(state: CapState, projectId: string): ProjectEven
         id: `${task.id}-pause-${i}`,
         at: note.at,
         title: `Interruption — ${task.title}`,
-        description: `À la reprise : ${note.nextAction}`,
+        description: note.nextAction ? `À la reprise : ${note.nextAction}` : note.reason || 'Pause sans note de reprise.',
         kind: 'interruption',
       }),
     )

@@ -13,6 +13,7 @@ import { LoginPage } from './LoginPage'
 import { SyncPreview } from '../settings/SyncPreview'
 import { Icon } from '../../shared/components/Icon'
 import { ProfileAvatar } from '../../shared/components/ProfileAvatar'
+import { PushProvider } from '../../integrations/push/PushProvider'
 
 function WorkspaceEntry({ children }: { children: ReactNode }) {
   const session = useGoogleSession(),
@@ -235,7 +236,9 @@ export function AccountGate({ children }: { children: ReactNode }) {
   return (
     <WorkspaceProvider key={user.sub} storageKey={accountWorkspaceKey(user.sub)}>
       <GoogleSyncProvider>
-        <WorkspaceEntry>{children}</WorkspaceEntry>
+        <WorkspaceEntry>
+          <PushProvider>{children}</PushProvider>
+        </WorkspaceEntry>
       </GoogleSyncProvider>
     </WorkspaceProvider>
   )

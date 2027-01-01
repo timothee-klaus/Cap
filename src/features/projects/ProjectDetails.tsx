@@ -4,7 +4,7 @@ import { useWorkspace } from '../../app/WorkspaceProvider'
 import { categories, projectStatuses, type Project, type Task } from '../../shared/model'
 import { Icon } from '../../shared/components/Icon'
 import { TaskRow } from '../tasks/TaskRow'
-import { formatDuration, isPending, projectProgress, sessionDuration } from '../tracking/rules'
+import { formatDuration, isPending, projectProgress, recentTasks, sessionDuration } from '../tracking/rules'
 import { projectActivity } from './activity'
 export function ProjectDetails({
   onTask,
@@ -26,7 +26,7 @@ export function ProjectDetails({
         </Link>
       </div>
     )
-  const tasks = state.tasks.filter((t) => t.projectId === project.id)
+  const tasks = recentTasks(state).filter((t) => t.projectId === project.id)
   const sessions = state.sessions.filter((s) => tasks.some((t) => t.id === s.taskId))
   const progress = projectProgress(project, state.tasks)
   const paused = tasks.filter((t) => ['paused', 'blocked'].includes(t.status))

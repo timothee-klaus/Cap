@@ -5,6 +5,7 @@ import { exportWorkspace, downloadJson, migrationBackupKey } from '../../integra
 import { Modal } from '../../shared/components/Modal'
 import { Icon } from '../../shared/components/Icon'
 import { GoogleSyncPanel } from './GoogleSyncPanel'
+import { ReminderSettings } from './ReminderSettings'
 export function SettingsPage() {
   const { state, replace, notify, storageKey } = useWorkspace()
   const [pending, setPending] = useState<CapState | null>(null)
@@ -47,6 +48,7 @@ export function SettingsPage() {
           <p>Conserver la maîtrise de ton organisation.</p>
         </div>
       </div>
+      <ReminderSettings />
       <section className="panel settings-section">
         <h2>Copie locale et sauvegardes</h2>
         <p>

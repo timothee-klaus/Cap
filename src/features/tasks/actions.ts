@@ -2,7 +2,7 @@ import type { CapState, Task, Project, Interruption } from '../../shared/model'
 import type { PlanningBlock } from '../../shared/model'
 import { saveBlock, replanBlock, reorderBlocks } from '../planning/rules'
 import { timeMinutes } from '../../shared/planning'
-import { localDate } from '../tracking/rules'
+import { localDate, sessionDuration } from '../tracking/rules'
 export type Action =
   | { type: 'task.save'; task: Task }
   | { type: 'project.save'; project: Project }
@@ -15,6 +15,7 @@ export type Action =
   | { type: 'session.start'; taskId: string; sessionId: string }
   | { type: 'session.pause'; interruption: Interruption; blocked: boolean }
   | { type: 'session.finish'; note: string; complete: boolean }
+  | { type: 'session.correct'; sessionId: string; durationMinutes: number }
 export function applyAction(state: CapState, action: Action, now: string): CapState {
   const next = structuredClone(state)
   const open = next.sessions.find((s) => !s.endedAt)
@@ -102,9 +103,15 @@ export function applyAction(state: CapState, action: Action, now: string): CapSt
         throw new Error(
           'Cette tâche ne peut pas démarrer. Modifie son statut si le blocage est levé.',
         )
-      if (open && open.taskId !== t.id)
-        throw new Error('Termine la session actuelle avant de commencer une autre tâche.')
-      if (open) {
+      if (open && open.taskId !== t.id) {
+        if (open.segments.some((p) => !p.end))
+          throw new Error(
+            'Termine la session actuelle ou mets-la en pause avant de commencer une autre tâche.',
+          )
+        open.endedAt = open.segments.at(-1)?.end ?? now
+        open.updatedAt = now
+      }
+      if (open && open.taskId === t.id) {
         if (!open.segments.some((p) => !p.end)) open.segments.push({ start: now, end: null })
         open.updatedAt = now
       } else
@@ -120,6 +127,40 @@ export function applyAction(state: CapState, action: Action, now: string): CapSt
         })
       t.status = 'active'
       activity(t)
+      break
+    }
+    case 'session.correct': {
+      const session = next.sessions.find((s) => s.id === action.sessionId)
+      if (!session) throw new Error('Session introuvable.')
+      const before = sessionDuration(session, Date.parse(now))
+      const target = action.durationMinutes * 60000
+      if (!Number.isInteger(action.durationMinutes) || target < 0 || target > before)
+        throw new Error('Indique une durée comprise entre zéro et le temps enregistré.')
+      let remaining = target
+      const corrected = []
+      for (const segment of session.segments) {
+        const duration = Math.max(0, Date.parse(segment.end ?? now) - Date.parse(segment.start))
+        const kept = Math.min(remaining, duration)
+        corrected.push({
+          start: segment.start,
+          end: new Date(Date.parse(segment.start) + kept).toISOString(),
+        })
+        remaining -= kept
+        if (remaining <= 0) break
+      }
+      session.segments = corrected
+      session.updatedAt = now
+      session.note = [
+        session.note,
+        `Temps corrigé de ${Math.round(before / 60000)} à ${action.durationMinutes} min.`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+      if (!session.endedAt) {
+        const task = next.tasks.find((t) => t.id === session.taskId)!
+        task.status = 'paused'
+        activity(task)
+      }
       break
     }
     case 'session.pause': {
@@ -150,7 +191,7 @@ export function applyAction(state: CapState, action: Action, now: string): CapSt
       closeSegment()
       open.endedAt = now
       open.updatedAt = now
-      open.note = action.note
+      open.note = [open.note, action.note].filter(Boolean).join('\n')
       const t = next.tasks.find((t) => t.id === open.taskId)!
       t.status = action.complete ? 'done' : 'todo'
       t.completedAt = action.complete ? now : null

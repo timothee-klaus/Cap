@@ -1,0 +1,249 @@
+.productivity-reminder {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  padding: 18px 20px;
+  margin: 0;
+  pointer-events: auto;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--glass-sheet-bg);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  backdrop-filter: blur(24px);
+}
+.productivity-reminder > svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--accent);
+}
+.reminder-copy {
+  min-width: 0;
+  flex: 1;
+}
+.reminder-copy h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  line-height: 1.4;
+}
+.reminder-copy p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  max-width: 390px;
+  flex-basis: 100%;
+}
+.reminder-actions button,
+.reminder-actions a {
+  min-height: 44px;
+}
+.reminder-settings {
+  max-width: 620px;
+  margin-top: 20px;
+}
+.background-push-settings {
+  min-width: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.background-push-settings > .button {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.background-push-settings h3 {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+.background-push-settings p {
+  margin: 10px 0;
+}
+.reminder-settings .check-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.history-time {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+.history-time button {
+  min-height: 44px;
+}
+.session-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+}
+.session-overview .timer {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.session-focus {
+  gap: 20px;
+}
+.session-focus .session-label {
+  max-width: none;
+  font-size: 15px;
+}
+.session-focus-content {
+  flex: 1;
+  min-width: 0;
+}
+.session-focus-content .focus-meta {
+  margin: 0;
+}
+.session-focus-content h2 {
+  margin: 12px 0;
+}
+.session-focus .session-task-title {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
+.session-task-title > svg {
+  flex-shrink: 0;
+}
+.session-focus .session-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.session-focus .session-actions .text-button {
+  order: 3;
+}
+.session-check-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--text);
+}
+.session-check-in strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.session-check-in p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.session-check-in .text-button {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.session-compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 24px;
+  padding: 14px 20px;
+}
+.session-compact .session-overview {
+  width: 100%;
+  max-width: 100%;
+  grid-column: 1;
+  grid-row: 1;
+}
+.session-compact .session-actions {
+  grid-column: 2;
+  grid-row: 1;
+}
+.session-compact .session-check-in {
+  grid-column: 1 / -1;
+}
+.session-compact .session-label {
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
+  max-width: none;
+}
+.session-compact .session-task-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.session-compact .session-task-title > svg {
+  display: none;
+}
+.session-compact .timer {
+  font-size: 24px;
+}
+@media (max-width: 900px) {
+  .productivity-reminder {
+    flex-wrap: wrap;
+    padding: 20px;
+  }
+  .reminder-actions {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .session-compact {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .session-compact .session-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+@media (max-width: 520px) {
+  .productivity-reminder > svg {
+    display: none;
+  }
+  .reminder-actions .button {
+    flex: 1;
+  }
+  .history-row {
+    flex-wrap: wrap;
+  }
+  .history-time {
+    width: 100%;
+    align-items: flex-start;
+  }
+  .session-focus {
+    padding: 22px 20px;
+  }
+  .session-focus .session-label {
+    font-size: 14px;
+  }
+  .session-focus .timer {
+    font-size: 24px;
+  }
+  .session-focus .session-overview {
+    gap: 10px;
+  }
+  .session-focus .session-actions .button {
+    min-height: 44px;
+    font-size: 14px;
+    flex: 1 1 auto;
+  }
+  .session-focus .session-actions .text-button {
+    min-height: 44px;
+  }
+  .session-check-in {
+    align-items: flex-start;
+    gap: 8px;
+  }
+}

@@ -6,6 +6,7 @@ export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results', '.local-backups'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  { files: ['public/notifications-sw.js'], languageOptions: { globals: { self: 'readonly', URL: 'readonly' } } },
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': hooks, 'react-refresh': refresh },

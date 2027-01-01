@@ -54,6 +54,18 @@ it('shows the saved next action only in a dismissible notification when resuming
   expect(screen.queryByRole('status', { name: 'Rappel de reprise' })).not.toBeInTheDocument()
 })
 
+it.each(['Note de reprise modifiée', ''])('uses the current return note %j instead of reviving an old interruption', async (nextAction) => {
+  const user = userEvent.setup()
+  const state = demoState()
+  state.tasks[2].nextAction = nextAction
+  createLocalStorage(localStorage).write(state, 0)
+  render(<WorkspaceProvider><TaskRow task={state.tasks[2]} onEdit={vi.fn()} /><ResumeNotification /></WorkspaceProvider>)
+  await user.click(screen.getByRole('button', { name: `Reprendre ${state.tasks[2].title}` }))
+  const notice = screen.queryByRole('status', { name: 'Rappel de reprise' })
+  if (nextAction) expect(notice).toHaveTextContent(nextAction)
+  else expect(notice).not.toBeInTheDocument()
+})
+
 it('shows a confirmation toast with Undo when completing a task and restores it cleanly', async () => {
   const user = userEvent.setup()
   const state = demoState()

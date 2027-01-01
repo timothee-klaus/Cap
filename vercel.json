@@ -1,5 +1,6 @@
 {
-  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!api/|assets/|notifications-sw[.]js$|manifest[.]webmanifest$|icons/).*)", "destination": "/index.html" }],
+  "functions": { "api/push-dispatch.ts": { "maxDuration": 60 } },
   "headers": [
     {
       "source": "/(.*)",

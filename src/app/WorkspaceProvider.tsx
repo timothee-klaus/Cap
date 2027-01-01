@@ -218,12 +218,15 @@ export function WorkspaceProvider({
           tone: 'success',
         })
       } else if (action.type === 'session.start') {
-        const nextAction = prevTask?.nextAction || prevTask?.interruptions.at(-1)?.nextAction
+        const nextAction = prevTask?.nextAction
         if (prevTask?.status === 'paused' && nextAction) {
           setResumeNotice({ title: prevTask.title, nextAction })
         } else {
           notify({ message: 'Session démarrée', icon: 'play', tone: 'info' })
         }
+      } else if (action.type === 'session.correct') {
+        setResumeNotice(null)
+        notify({ message: 'Temps corrigé', icon: 'clock', tone: 'success' })
       } else if (action.type === 'session.pause') {
         setResumeNotice(null)
         notify({ message: 'Session mise en pause', icon: 'pause', tone: 'info' })

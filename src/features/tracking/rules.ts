@@ -27,24 +27,52 @@ export const formatClock = (ms: number) => {
   const s = Math.floor(ms / 1000)
   return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
+// A session is evidence of work; editing a title alone is not.
+export function taskActivity(state: CapState, task: Task) {
+  return Math.max(
+    0,
+    ...state.sessions
+      .filter((s) => s.taskId === task.id)
+      .flatMap((s) =>
+        s.segments.flatMap((p) => [Date.parse(p.start), ...(p.end ? [Date.parse(p.end)] : [])]),
+      ),
+  )
+}
+export function recentTasks(state: CapState) {
+  const open = state.sessions.find((s) => !s.endedAt)
+  const rank = (t: Task) =>
+    t.id === open?.taskId ? 0 : t.status === 'paused' ? 1 : t.status === 'active' ? 2 : 3
+  return [...state.tasks].sort(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      taskActivity(state, b) - taskActivity(state, a) ||
+      Number(isOverdue(b)) - Number(isOverdue(a)) ||
+      a.priority - b.priority ||
+      (a.dueDate || '9999').localeCompare(b.dueDate || '9999') ||
+      b.createdAt.localeCompare(a.createdAt) ||
+      a.id.localeCompare(b.id),
+  )
+}
+export function recentProjects(state: CapState) {
+  const latest = (p: Project) =>
+    Math.max(
+      Date.parse(p.lastActivityAt),
+      ...state.tasks.filter((t) => t.projectId === p.id).map((t) => taskActivity(state, t)),
+    )
+  return [...state.projects].sort(
+    (a, b) => latest(b) - latest(a) || a.name.localeCompare(b.name, 'fr'),
+  )
+}
 export function priorities(state: CapState, offlineOnly = false) {
-  return state.tasks
-    .filter(
-      (t) =>
-        ['todo', 'active', 'paused'].includes(t.status) &&
-        (!offlineOnly || t.offline) &&
-        (!t.projectId ||
-          !['blocked', 'paused', 'done', 'abandoned', 'considering'].includes(
-            state.projects.find((p) => p.id === t.projectId)?.status ?? '',
-          )),
-    )
-    .sort(
-      (a, b) =>
-        Number(isOverdue(b)) - Number(isOverdue(a)) ||
-        a.priority - b.priority ||
-        (a.dueDate || '9999').localeCompare(b.dueDate || '9999') ||
-        a.createdAt.localeCompare(b.createdAt),
-    )
+  return recentTasks(state).filter(
+    (t) =>
+      ['todo', 'active', 'paused'].includes(t.status) &&
+      (!offlineOnly || t.offline) &&
+      (!t.projectId ||
+        !['blocked', 'paused', 'done', 'abandoned', 'considering'].includes(
+          state.projects.find((p) => p.id === t.projectId)?.status ?? '',
+        )),
+  )
 }
 export const priorityReason = (t: Task) =>
   isOverdue(t)

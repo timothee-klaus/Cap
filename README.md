@@ -4,13 +4,15 @@ A personal workspace to choose the next useful action, protect attention, and re
 
 ## Available now
 
-- Daily dashboard: three priorities, next-action recommendation, due tasks, interrupted work, and attention alerts.
+- Daily dashboard: current or paused work first, next actions ordered by recent session activity, due tasks, and attention alerts. Project lists and sidebar shortcuts follow recent work instead of creation order.
 - Projects: dedicated detail pages with linked tasks, task-based progress, invested time, blockers, and a journal of recorded sessions, interruptions, and completions. Category and status share the card header.
 - Tasks: confirmed deletion (including linked work sessions), independent or project-linked, quick capture (`N`), filters, estimates, deadlines, concentration level, and offline suitability.
 - Daily planning: a compact dashboard timeline and a dedicated Planning page for dated work blocks, breaks, leisure and independent commitments. Task deadlines stay separate. Slots can be edited, moved, reordered with drag-and-drop or mobile buttons, and replanned without losing interrupted history. Flexible tasks remain usable without reserving any slot.
 - Calendar: month and agenda views for task deadlines, project deadlines and latest follow-up dates on paused/blocked tasks. Uses the full available width until a date is selected, then reveals an animated detail panel bounded by the calendar height. Includes filters, overdue items, keyboard date navigation and task capture on the selected date.
 - A soft warning above two active development projects; academic and community projects are excluded from this limit.
-- One work session at a time, with start/pause/resume/finish, optional task completion, interruption notes, and follow-up dates. The next action appears as a dismissible notification when resuming.
+- One running work session at a time, with start/pause/resume/finish, optional task completion, optional interruption notes, and follow-up dates. Pausing allows switching tasks without losing history. A saved return note appears as a dismissible notification when resuming.
+- Configurable session check-ins (25 minutes by default) and reminders at the start of planned blocks. A Web Push backend (Vercel + Redis + QStash) can send notifications with Cap closed after server setup and device subscription. See [activation and verification](docs/push-notifications.md). In-app reminders work without permission and remain integrated into the current session card. Preferences and acknowledgements are account-scoped.
+- Forgotten time can be reduced from the current session or its history. Corrections trim the latest worked segments, preserve pause gaps, pause a running session, and synchronize the corrected timestamps and an audit note to Sheets.
 - Task details open before editing: context, latest resume note, past sessions, priority, deadline, and invested time are directly accessible.
 - Task and project forms use three short, animated steps. Quick capture can save after the first step; optional details stay in the draft when going back.
 - Timestamp-based durations that exclude pauses and survive reloads.
@@ -90,10 +92,10 @@ For Vercel: select Vite, use `npm ci`, build with `npm run build`, output `dist`
 
 ## Limitations and next step
 
-- Live OAuth/Sheets acceptance still requires your Google Cloud client and consent. Picker access to arbitrary existing files, Google Calendar synchronization, PWA installation, and offline application-shell caching are not implemented.
+- Live OAuth/Sheets acceptance still requires your Google Cloud client and consent. Picker access to arbitrary existing files, Google Calendar synchronization and offline application-shell caching are not implemented. A manifest and home-screen icons support installation for mobile Web Push; installing does not guarantee reopening offline.
 - Once loaded, local edits need no connection. Reopening offline is not guaranteed.
 - Recurring planning rules, learning tracks, mentoring, milestones, and review forms belong to later deliveries. No empty navigation items advertise them.
-- Work sessions attach to tasks; follow-up dates are displayed, without background alarms.
+- In-app reminders need an open tab. Closed-app reminders require the separately configured push backend and an authorized device. This environment has no configured Redis/QStash or production secrets: the server code and tests do not constitute live activation. Already uploaded schedules can run without a Google token; changes still need a connected authorized client. No automatic inference of working time is performed. Follow-up dates do not trigger alarms.
 - An unpaused session includes time while the tab is closed or the device sleeps. The device clock is the time source.
 - Charts refresh on navigation or saved changes; the session clock refreshes each second.
 - Workspace and Sheets schema v2 includes PlanningBlocks. V1 imports migrate without inventing schedules; browser originals are backed up and existing Sheets tabs are duplicated in the atomic upgrade. Imports accept v1/v2 files up to 10 MB. Google login uses a client-side session; local records are not encrypted.

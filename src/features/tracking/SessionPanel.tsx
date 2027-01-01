@@ -4,12 +4,21 @@ import { Icon } from '../../shared/components/Icon'
 import { Modal } from '../../shared/components/Modal'
 import { formatClock, sessionDuration } from './rules'
 import type { Task } from '../../shared/model'
-export function SessionPanel({ onTask }: { onTask: (task: Task) => void }) {
+import { SessionCorrection } from './SessionCorrection'
+import { ProductivityReminders } from './ProductivityReminders'
+import { categories } from '../../shared/model'
+export function SessionPanel({
+  onTask,
+  variant = 'compact',
+}: {
+  onTask: (task: Task) => void
+  variant?: 'compact' | 'focus'
+}) {
   const { state, dispatch } = useWorkspace()
   const session = state.sessions.find((s) => !s.endedAt)
   const task = state.tasks.find((t) => t.id === session?.taskId)
   const [now, setNow] = useState(Date.now)
-  const [dialog, setDialog] = useState<'pause' | 'finish' | null>(null)
+  const [dialog, setDialog] = useState<'pause' | 'finish' | 'correct' | null>(null)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
@@ -18,19 +27,47 @@ export function SessionPanel({ onTask }: { onTask: (task: Task) => void }) {
   const running = session.segments.some((s) => !s.end)
   return (
     <>
-      <section className="session-panel" aria-label="Session actuelle">
-        <div className="session-label">
-          <span className={`status-light ${running ? 'running' : ''}`} />
-          <span>{running ? 'Session en cours' : 'Session en pause'}</span>
-          <button className="session-task-title" onClick={() => onTask(task)}>
-            {task.title}
-            <Icon name="chevron" size={14} />
-          </button>
+      <section
+        className={
+          variant === 'focus' ? 'focus-card session-focus' : 'session-panel session-compact'
+        }
+        aria-label="Session actuelle"
+      >
+        <div className="session-overview">
+          <div className="session-label">
+            <span className={`status-light ${running ? 'running' : ''}`} />
+            <span>{running ? 'Session en cours' : 'Session en pause'}</span>
+            {variant === 'compact' && (
+              <button className="session-task-title" onClick={() => onTask(task)}>
+                {task.title}
+                <Icon name="chevron" size={14} />
+              </button>
+            )}
+          </div>
+          <output className="timer" aria-label="Temps de travail effectif" aria-live="off">
+            {formatClock(sessionDuration(session, now))}
+          </output>
         </div>
-        <output className="timer" aria-label="Temps de travail effectif" aria-live="off">
-          {formatClock(sessionDuration(session, now))}
-        </output>
+        {variant === 'focus' && (
+          <div className="session-focus-content">
+            <p className="focus-meta">
+              {state.projects.find((p) => p.id === task.projectId)?.name ??
+                categories[task.category]}
+            </p>
+            <h2>
+              <button className="session-task-title" onClick={() => onTask(task)}>
+                {task.title}
+                <Icon name="chevron" size={18} />
+              </button>
+            </h2>
+            {!running && <p className="muted">Reprendre là où tu en étais</p>}
+          </div>
+        )}
+        <ProductivityReminders scope="session" />
         <div className="session-actions">
+          <button className="text-button" onClick={() => setDialog('correct')}>
+            Corriger le temps
+          </button>
           {running ? (
             <button className="button secondary" onClick={() => setDialog('pause')}>
               <Icon key="pause" name="pause" size={16} animate="pop" />
@@ -54,6 +91,9 @@ export function SessionPanel({ onTask }: { onTask: (task: Task) => void }) {
       </section>
       {dialog === 'pause' && <PauseForm onClose={() => setDialog(null)} />}
       {dialog === 'finish' && <FinishForm onClose={() => setDialog(null)} />}
+      {dialog === 'correct' && (
+        <SessionCorrection session={session} onClose={() => setDialog(null)} />
+      )}
     </>
   )
 }
@@ -87,13 +127,14 @@ function PauseForm({ onClose }: { onClose: () => void }) {
   }
   return (
     <Modal title="Garder le fil pour plus tard" onClose={onClose}>
-      <p className="muted">Une prochaine action suffit pour reprendre sereinement.</p>
+      <p className="muted">
+        Tu peux interrompre sans rien remplir. La note de reprise est facultative.
+      </p>
       <form className="form" onSubmit={submit}>
         <label>
           Prochaine action concrète
           <input
             autoFocus
-            required
             value={nextAction}
             onChange={(e) => setNextAction(e.target.value)}
             placeholder="À la reprise, je commence par…"

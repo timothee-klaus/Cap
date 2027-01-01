@@ -12,10 +12,13 @@ import {
   localDate,
   projectProgress,
   activeDevelopmentProjects,
+  recentProjects,
+  recentTasks,
 } from '../tracking/rules'
 import { TaskRow } from '../tasks/TaskRow'
 import { ActivityCharts } from '../tracking/ActivityCharts'
 import { DayPlanner } from '../planning/DayPlanner'
+import { SessionPanel } from '../tracking/SessionPanel'
 export function Dashboard({
   onTask,
   onProject,
@@ -28,13 +31,15 @@ export function Dashboard({
   const recommended = priorities(state, offlineOnly)
   const open = state.sessions.find((s) => !s.endedAt)
   const current = state.tasks.find((t) => t.id === open?.taskId) ?? recommended[0]
-  const paused = state.tasks.filter((t) => ['paused', 'blocked'].includes(t.status))
+  const paused = recentTasks(state).filter(
+    (t) => t.id !== current?.id && ['paused', 'blocked'].includes(t.status),
+  )
   const overdue = state.tasks.filter((t) => isOverdue(t))
   const neglected = inactiveProjects(state.projects)
   const projectAlerts = state.projects.filter(
     (p) => p.status === 'blocked' || p.status === 'paused' || neglected.some((n) => n.id === p.id),
   )
-  const allToday = state.tasks.filter(
+  const allToday = recentTasks(state).filter(
     (t) =>
       t.dueDate === localDate() &&
       (!['done', 'cancelled'].includes(t.status) || completingIds.has(t.id)),
@@ -72,89 +77,101 @@ export function Dashboard({
         </button>
       </div>
       <div className="dashboard-top">
-        <section className="focus-card">
-          <div className="focus-label">
-            {open ? 'Tu as une session ouverte' : 'Maintenant, une seule chose'}
-            <Icon name="compass" size={23} />
-          </div>
-          <div
-            className="focus-body"
-            key={current?.id ?? (offlineOnly ? 'empty-offline' : 'empty')}
-          >
-            {current ? (
-              <>
-                <div className="focus-meta">
-                  {state.projects.find((p) => p.id === current.projectId)?.name ??
-                    categories[current.category]}
-                  <span>{current.estimate} min</span>
-                </div>
-                <h2>{current.title}</h2>
-                <p className="focus-reason">{priorityReason(current)}</p>
-                <div className="focus-bottom">
-                  <button
-                    className="button primary"
-                    disabled={open?.taskId === current.id && open.segments.some((s) => !s.end)}
-                    onClick={() =>
-                      dispatch({
-                        type: 'session.start',
-                        taskId: current.id,
-                        sessionId: crypto.randomUUID(),
-                      })
-                    }
-                  >
-                    <Icon name="play" size={16} />
-                    {open?.taskId === current.id
-                      ? open.segments.some((s) => !s.end)
-                        ? 'Session en cours'
-                        : 'Reprendre la session'
-                      : 'Commencer la session'}
+        {open ? (
+          <SessionPanel onTask={onTask} variant="focus" />
+        ) : (
+          <section className="focus-card">
+            <div className="focus-label">
+              {current?.status === 'paused' ? 'Reprendre là où tu en étais' : 'À faire maintenant'}
+              <Icon name="compass" size={23} />
+            </div>
+            <div
+              className="focus-body"
+              key={current?.id ?? (offlineOnly ? 'empty-offline' : 'empty')}
+            >
+              {current ? (
+                <>
+                  <div className="focus-meta">
+                    {state.projects.find((p) => p.id === current.projectId)?.name ??
+                      categories[current.category]}
+                    <span>{current.estimate} min</span>
+                  </div>
+                  <h2>{current.title}</h2>
+                  <p className="focus-reason">
+                    {current.status === 'paused'
+                      ? 'Cette tâche est en pause. Reprends-la quand tu es prêt.'
+                      : priorityReason(current)}
+                  </p>
+                  <div className="focus-bottom">
+                    <button
+                      className="button primary"
+                      onClick={() =>
+                        dispatch({
+                          type: 'session.start',
+                          taskId: current.id,
+                          sessionId: crypto.randomUUID(),
+                        })
+                      }
+                    >
+                      <Icon name="play" size={16} />
+                      {current.status === 'paused'
+                        ? 'Reprendre la session'
+                        : 'Commencer la session'}
+                    </button>
+                    <button className="text-button" onClick={() => onTask(current)}>
+                      Voir la tâche
+                      <Icon name="arrow" size={15} />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2>
+                    {offlineOnly
+                      ? 'Trouvons une action sans électricité.'
+                      : 'Un peu de place pour avancer.'}
+                  </h2>
+                  <p className="focus-reason">
+                    {offlineOnly
+                      ? 'Ajoute une tâche réalisable hors connexion ou ajuste tes tâches existantes.'
+                      : 'Ajoute une première tâche. Pas besoin de tout organiser pour commencer.'}
+                  </p>
+                  <button className="button primary" onClick={() => onTask()}>
+                    <Icon name="plus" size={17} />
+                    Ajouter une tâche
                   </button>
-                  <button className="text-button" onClick={() => onTask(current)}>
-                    Voir la tâche
-                    <Icon name="arrow" size={15} />
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <h2>
-                  {offlineOnly
-                    ? 'Trouvons une action sans électricité.'
-                    : 'Un peu de place pour avancer.'}
-                </h2>
-                <p className="focus-reason">
-                  {offlineOnly
-                    ? 'Ajoute une tâche réalisable hors connexion ou ajuste tes tâches existantes.'
-                    : 'Ajoute une première tâche. Pas besoin de tout organiser pour commencer.'}
-                </p>
-                <button className="button primary" onClick={() => onTask()}>
-                  <Icon name="plus" size={17} />
-                  Ajouter une tâche
-                </button>
-              </>
-            )}
-          </div>
-        </section>
+                </>
+              )}
+            </div>
+          </section>
+        )}
         <section className="panel priorities-panel">
           <div className="section-heading">
-            <h2>Les 3 priorités</h2>
+            <h2>Pour la suite</h2>
             <Icon name="flag" size={17} />
           </div>
-          {recommended.slice(0, 3).map((t, i) => (
-            <button className="priority-item" key={t.id} onClick={() => onTask(t)}>
-              <span className={`priority-number n${i}`}>{String(i + 1).padStart(2, '0')}</span>
-              <span>
-                <strong>{t.title}</strong>
-                <small>
-                  {categories[t.category]}
-                  <span>{t.estimate} min</span>
-                </small>
-              </span>
-              <Icon name="chevron" size={14} />
-            </button>
-          ))}
-          {!recommended.length && <p className="empty-inline">Tes priorités apparaîtront ici.</p>}
-          <p className="panel-note">Tu gardes la main sur l’ordre des priorités.</p>
+          {recommended
+            .filter((t) => t.id !== current?.id)
+            .slice(0, 3)
+            .map((t, i) => (
+              <button className="priority-item" key={t.id} onClick={() => onTask(t)}>
+                <span className={`priority-number n${i}`}>{String(i + 1).padStart(2, '0')}</span>
+                <span>
+                  <strong>{t.title}</strong>
+                  <small>
+                    {categories[t.category]}
+                    <span>{t.estimate} min</span>
+                  </small>
+                </span>
+                <Icon name="chevron" size={14} />
+              </button>
+            ))}
+          {!recommended.some((t) => t.id !== current?.id) && (
+            <p className="empty-inline">Aucune autre tâche à proposer pour le moment.</p>
+          )}
+          <p className="panel-note">
+            Tes tâches à reprendre et ton activité récente passent devant.
+          </p>
         </section>
       </div>
       <DayPlanner onTask={onTask} compact />
@@ -288,7 +305,7 @@ export function Dashboard({
           </Link>
         </div>
         <div className="project-mini-grid">
-          {state.projects
+          {recentProjects(state)
             .filter((p) => ['active', 'planned'].includes(p.status))
             .slice(0, 3)
             .map((p) => {

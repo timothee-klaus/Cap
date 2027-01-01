@@ -43,7 +43,7 @@ completedAt
 
 `status`: `todo | active | paused | blocked | done | cancelled`. `estimate`: integer 5–1440 minutes. `focus`: `low | medium | high`. `offline`: boolean. `projectId`: existing project UUID or null. Titles are non-empty, at most 180 characters. `completedAt` is an ISO UTC timestamp or null. `dueDate` remains a deadline, never a planned date.
 
-`interruptions` is a JSON array with `{ at, reason, completed, remaining, nextAction, condition, checkDate }`. `at` is ISO UTC; `nextAction` is non-empty; `checkDate` is a date or empty string. This follow-up date is not a scheduled work slot.
+`interruptions` is a JSON array with `{ at, reason, completed, remaining, nextAction, condition, checkDate }`. `at` is ISO UTC; `nextAction` may be an empty string (a pause does not require a return note); `checkDate` is a date or empty string. This follow-up date is not a scheduled work slot.
 
 ### Sessions
 
@@ -52,6 +52,12 @@ id, createdAt, updatedAt, taskId, startedAt, endedAt, segments, note
 ```
 
 `taskId` references an existing task. `segments` is a non-empty JSON array of `{ start, end }` ISO UTC timestamps; `end` can be null for the currently running segment. `endedAt` is nullable. At most one session is open, and at most one segment in it is open. Segments are chronological, non-overlapping and contained in the session. Time statistics come from these actual segments, never from the duration of a planning block.
+
+A pause may have no return note: keep the latest `Task.nextAction` empty in that case, rather than falling back to an older interruption. This field is the current editable return note; interruption records are historical. Starting another task after a pause closes the old session at its final worked segment, retaining the paused task and all its history. Only one session may be running.
+
+When the user explicitly corrects forgotten time, Cap reduces the total duration by trimming worked segments from the end. Earlier pause gaps remain gaps. Zero minutes is valid, but `segments` must still contain a zero-length closed segment. A corrected running session is paused; a finished session and its task keep their completion status. Update `Sessions.updatedAt` and retain an audit line in `note`; changes synchronize normally. Do not invent extra work or infer that the user stopped working because the tab was hidden.
+
+Task lists prioritize current/paused work and recent session timestamps. Project lists use the latest project activity or linked work segment. Reminder preferences, push subscriptions and acknowledgement receipts are account-scoped; they are not additional Sheets columns. The optional Web Push backend stores only the reminders uploaded by each device and can send them without a page open. It does not read Sheets independently; externally changed tasks or slots affect a device's reminders after that device has synchronized. See [push activation and limits](push-notifications.md).
 
 ### PlanningBlocks
 
